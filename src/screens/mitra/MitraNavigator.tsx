@@ -10,6 +10,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AccountModal } from '../../components/AccountModal';
 import { EmptyState } from '../../components/StateViews';
 import { useDineSpotSnapshot } from '../../context/DineSpotContext';
+import { CheckinMitraScreen } from './CheckinMitraScreen';
 import { PengaturanMejaSlotScreen } from './PengaturanMejaSlotScreen';
 import { ReservasiMitraScreen } from './ReservasiMitraScreen';
 
@@ -69,13 +70,7 @@ export function MitraNavigator(): React.JSX.Element {
       case 'reservasi':
         return <ReservasiMitraScreen restoranId={restoranId} />;
       case 'checkin':
-        return (
-          <EmptyState
-            testID="mitra-checkin-placeholder"
-            title="Check-in segera hadir"
-            description="Catat kunjungan pelanggan dengan memasukkan kode kedatangan."
-          />
-        );
+        return <CheckinMitraScreen restoranId={restoranId} />;
     }
   };
 
