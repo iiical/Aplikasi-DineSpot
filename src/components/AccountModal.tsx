@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import {
   Modal,
   ScrollView,
@@ -7,8 +7,12 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
+import { useDineSpot } from '../context/DineSpotContext';
+import { DEMO_DEFAULT_PASSWORD } from '../data/seedData';
 import { COLORS } from '../theme/tokens';
-import { AuthSheetContent } from './AuthSheetContent';
+import { extractErrorMessage } from '../utils/formatters';
+import { AuthSheetContent, DEMO_ACCOUNTS } from './AuthSheetContent';
+import { FeedbackBanner } from './StateViews';
 
 interface AccountModalProps {
   visible: boolean;
@@ -19,6 +23,37 @@ export function AccountModal({
   visible,
   onClose,
 }: AccountModalProps): React.JSX.Element {
+  const { repo, snapshot } = useDineSpot();
+  const sesi = snapshot.sesiAktif;
+  const [loading, setLoading] = useState(false);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+
+  const handleSwitchDemo = async (email: string) => {
+    setErrorMsg(null);
+    setLoading(true);
+    try {
+      await repo.login(email, DEMO_DEFAULT_PASSWORD);
+      onClose();
+    } catch (err) {
+      setErrorMsg(extractErrorMessage(err));
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleLogout = async () => {
+    setErrorMsg(null);
+    setLoading(true);
+    try {
+      await repo.logout();
+      onClose();
+    } catch (err) {
+      setErrorMsg(extractErrorMessage(err));
+    } finally {
+      setLoading(false);
+    }
+  };
+
   return (
     <Modal
       visible={visible}
@@ -29,7 +64,7 @@ export function AccountModal({
         <View style={styles.sheet}>
           <View style={styles.handle} />
           <View style={styles.header}>
-            <Text style={styles.title}>Masuk Akun</Text>
+            <Text style={styles.title}>{sesi ? 'Akun Aktif' : 'Masuk Akun'}</Text>
             <TouchableOpacity onPress={onClose} style={styles.closeBtn}>
               <Text style={styles.closeText}>Tutup</Text>
             </TouchableOpacity>
@@ -38,7 +73,55 @@ export function AccountModal({
           <ScrollView
             showsVerticalScrollIndicator={false}
             keyboardShouldPersistTaps="handled">
-            <AuthSheetContent compact onSuccess={onClose} />
+            {errorMsg ? <FeedbackBanner type="error" message={errorMsg} /> : null}
+
+            {sesi ? (
+              <View>
+                <View style={styles.profileBox}>
+                  <Text style={styles.profileName}>{sesi.nama}</Text>
+                  <Text style={styles.profileEmail}>{sesi.email}</Text>
+                  <View style={styles.rolePill}>
+                    <Text style={styles.rolePillText}>
+                      {sesi.modeAktif === 'MITRA'
+                        ? 'Akun Mitra Restoran'
+                        : 'Akun Pelanggan'}
+                    </Text>
+                  </View>
+                </View>
+
+                <Text style={styles.switchTitle}>Ganti Akun</Text>
+                {DEMO_ACCOUNTS.map(acc => {
+                  const isCurrent = acc.email === sesi.email;
+                  return (
+                    <TouchableOpacity
+                      key={acc.email}
+                      style={[
+                        styles.switchRow,
+                        isCurrent && styles.switchRowActive,
+                      ]}
+                      disabled={loading || isCurrent}
+                      onPress={() => handleSwitchDemo(acc.email)}>
+                      <View>
+                        <Text style={styles.switchName}>{acc.nama}</Text>
+                        <Text style={styles.switchRole}>{acc.roleLabel}</Text>
+                      </View>
+                      <Text style={styles.switchAction}>
+                        {isCurrent ? 'Aktif' : 'Pilih'}
+                      </Text>
+                    </TouchableOpacity>
+                  );
+                })}
+
+                <TouchableOpacity
+                  style={styles.logoutBtn}
+                  disabled={loading}
+                  onPress={handleLogout}>
+                  <Text style={styles.logoutText}>Keluar dari Akun</Text>
+                </TouchableOpacity>
+              </View>
+            ) : (
+              <AuthSheetContent compact onSuccess={onClose} />
+            )}
           </ScrollView>
         </View>
       </View>
@@ -88,5 +171,85 @@ const styles = StyleSheet.create({
     fontSize: 14,
     fontWeight: '700',
     color: COLORS.primary,
+  },
+  profileBox: {
+    backgroundColor: COLORS.surfaceSoft,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: COLORS.borderLight,
+    padding: 14,
+    marginBottom: 14,
+  },
+  profileName: {
+    fontSize: 16,
+    fontWeight: '800',
+    color: COLORS.textPrimary,
+  },
+  profileEmail: {
+    fontSize: 12,
+    color: COLORS.textSecondary,
+    marginTop: 2,
+  },
+  rolePill: {
+    alignSelf: 'flex-start',
+    marginTop: 8,
+    backgroundColor: COLORS.primaryLight,
+    paddingHorizontal: 10,
+    paddingVertical: 3,
+    borderRadius: 999,
+  },
+  rolePillText: {
+    fontSize: 11,
+    fontWeight: '700',
+    color: COLORS.primary,
+  },
+  switchTitle: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: COLORS.textSecondary,
+    marginBottom: 8,
+  },
+  switchRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    backgroundColor: COLORS.surfaceSoft,
+    borderRadius: 12,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    marginBottom: 8,
+  },
+  switchRowActive: {
+    backgroundColor: COLORS.primaryLight,
+    borderWidth: 1,
+    borderColor: COLORS.primaryBorder,
+  },
+  switchName: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: COLORS.textPrimary,
+  },
+  switchRole: {
+    fontSize: 11,
+    color: COLORS.textSecondary,
+  },
+  switchAction: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: COLORS.primary,
+  },
+  logoutBtn: {
+    marginTop: 8,
+    backgroundColor: COLORS.surface,
+    borderWidth: 1,
+    borderColor: COLORS.errorBorder,
+    borderRadius: 14,
+    paddingVertical: 12,
+    alignItems: 'center',
+  },
+  logoutText: {
+    fontSize: 14,
+    fontWeight: '700',
+    color: COLORS.errorText,
   },
 });
