@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   ScrollView,
   StyleSheet,
@@ -11,6 +11,7 @@ import { AccountModal } from '../../components/AccountModal';
 import { EmptyState } from '../../components/StateViews';
 import { useDineSpotSnapshot } from '../../context/DineSpotContext';
 import { PengaturanMejaSlotScreen } from './PengaturanMejaSlotScreen';
+import { ReservasiMitraScreen } from './ReservasiMitraScreen';
 
 type MitraTab = 'reservasi' | 'pengaturan' | 'checkin';
 
@@ -25,7 +26,10 @@ export function MitraNavigator(): React.JSX.Element {
   const snapshot = useDineSpotSnapshot();
   const sesi = snapshot.sesiAktif;
 
-  const restoranIds = sesi?.restoranMitraIds ?? [];
+  const restoranIds = useMemo(
+    () => sesi?.restoranMitraIds ?? [],
+    [sesi?.restoranMitraIds],
+  );
   const [tab, setTab] = useState<MitraTab>('pengaturan');
   const [restoranId, setRestoranId] = useState<string>(restoranIds[0] ?? '');
   const [accountModalVisible, setAccountModalVisible] = useState(false);
@@ -41,6 +45,15 @@ export function MitraNavigator(): React.JSX.Element {
     restoranIds.includes(r.id),
   );
 
+  // Jumlah permintaan Menunggu pada restoran terpilih (badge tab Reservasi).
+  const jumlahMenunggu = useMemo(
+    () =>
+      snapshot.tables.reservasi.filter(
+        r => r.restoranId === restoranId && r.status === 'MENUNGGU',
+      ).length,
+    [snapshot.tables.reservasi, restoranId],
+  );
+
   const renderTab = () => {
     if (!restoranId) {
       return (
@@ -54,13 +67,7 @@ export function MitraNavigator(): React.JSX.Element {
       case 'pengaturan':
         return <PengaturanMejaSlotScreen restoranId={restoranId} />;
       case 'reservasi':
-        return (
-          <EmptyState
-            testID="mitra-reservasi-placeholder"
-            title="Daftar reservasi segera hadir"
-            description="Konfirmasi dan tolak pengajuan reservasi pelanggan akan tersedia di sini."
-          />
-        );
+        return <ReservasiMitraScreen restoranId={restoranId} />;
       case 'checkin':
         return (
           <EmptyState
@@ -126,15 +133,32 @@ export function MitraNavigator(): React.JSX.Element {
       <View style={styles.bottomTabs}>
         {TABS.map(t => {
           const active = tab === t.key;
+          const badge = t.key === 'reservasi' ? jumlahMenunggu : 0;
           return (
             <TouchableOpacity
               key={t.key}
               testID={`tab-mitra-${t.key}`}
               style={[styles.tabItem, active && styles.tabItemActive]}
               onPress={() => setTab(t.key)}>
-              <Text style={[styles.tabLabel, active && styles.tabLabelActive]}>
-                {t.label}
-              </Text>
+              <View style={styles.tabLabelRow}>
+                <Text
+                  style={[styles.tabLabel, active && styles.tabLabelActive]}>
+                  {t.label}
+                </Text>
+                {badge > 0 ? (
+                  <View
+                    testID="tab-mitra-reservasi-badge"
+                    style={[styles.badge, active && styles.badgeActive]}>
+                    <Text
+                      style={[
+                        styles.badgeText,
+                        active && styles.badgeTextActive,
+                      ]}>
+                      {badge}
+                    </Text>
+                  </View>
+                ) : null}
+              </View>
             </TouchableOpacity>
           );
         })}
@@ -241,6 +265,11 @@ const styles = StyleSheet.create({
   tabItemActive: {
     backgroundColor: '#9A3412',
   },
+  tabLabelRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
   tabLabel: {
     fontSize: 13,
     fontWeight: '700',
@@ -248,5 +277,25 @@ const styles = StyleSheet.create({
   },
   tabLabelActive: {
     color: '#FFFFFF',
+  },
+  badge: {
+    minWidth: 18,
+    height: 18,
+    borderRadius: 9,
+    paddingHorizontal: 5,
+    backgroundColor: '#9A3412',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  badgeActive: {
+    backgroundColor: '#FFFFFF',
+  },
+  badgeText: {
+    fontSize: 10,
+    fontWeight: '800',
+    color: '#FFFFFF',
+  },
+  badgeTextActive: {
+    color: '#9A3412',
   },
 });
