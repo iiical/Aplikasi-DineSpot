@@ -18,6 +18,9 @@ import {
   Slot,
   StatusSlot,
   TableCounts,
+  TambahMejaInput,
+  TambahSlotInput,
+  UbahMejaInput,
 } from './models';
 
 export type SnapshotListener = (snapshot: DineSpotSnapshot) => void;
@@ -58,10 +61,14 @@ export interface DineSpotRepository {
   getRestoranById(restoranId: string): Restoran | null;
   getMenuByRestoran(restoranId: string, hanyaTersedia?: boolean): ItemMenu[];
   getMejaByRestoran(restoranId: string, hanyaAktif?: boolean): Meja[];
+  tambahMeja(input: TambahMejaInput): Promise<Meja>;
+  ubahMeja(mejaId: string, input: UbahMejaInput): Promise<Meja>;
+  ubahStatusMeja(mejaId: string, aktif: boolean): Promise<Meja>;
   getSlotByRestoran(
     restoranId: string,
     tanggal?: string,
   ): InfoKetersediaanSlot[];
+  tambahSlot(input: TambahSlotInput): Promise<Slot>;
   ubahStatusSlot(slotId: string, statusSlot: StatusSlot): Promise<Slot>;
 
   // Reservasi & Alokasi (BR01–BR06)

@@ -279,7 +279,7 @@ describe('Mode Pelanggan UI (F02, F03, F04)', () => {
       root.findByProps({ testID: 'resto-card-resto-laweyan' }),
     ).toBeTruthy();
 
-    // Buka Akun dan ganti ke akun Raka (Mitra) -> langsung masuk Mode Mitra tanpa tombol pindah ke Pelanggan
+    // Buka Akun dan ganti ke akun Raka (Mitra) -> langsung tersambung ke MitraNavigator
     await ReactTestRenderer.act(async () => {
       root.findByProps({ testID: 'tab-akun' }).props.onPress();
     });
@@ -290,21 +290,19 @@ describe('Mode Pelanggan UI (F02, F03, F04)', () => {
       await root.findByProps({ testID: 'switch-to-raka' }).props.onPress();
     });
 
-    expect(root.findByProps({ testID: 'mitra-mode-shell' })).toBeTruthy();
     expect(
-      root.findAllByProps({ testID: 'mitra-to-pelanggan-btn' }),
-    ).toHaveLength(0);
+      root.findByProps({ testID: 'tab-mitra-pengaturan' }),
+    ).toBeTruthy();
+    expect(root.findByProps({ testID: 'segmen-meja' })).toBeTruthy();
+    expect(root.findByProps({ testID: 'segmen-slot' })).toBeTruthy();
     expect(collectText(root)).toContain('Dapur Selat Laweyan');
 
-    // Ganti kembali ke akun Pelanggan melalui Kelola / Ganti Akun -> kembali ke Mode Pelanggan
+    // Ganti kembali ke akun Pelanggan melalui header-account-btn di MitraNavigator
     await ReactTestRenderer.act(async () => {
-      root.findByProps({ testID: 'mitra-manage-account-btn' }).props.onPress();
+      root.findByProps({ testID: 'header-account-btn' }).props.onPress();
     });
     await ReactTestRenderer.act(async () => {
-      root.findByProps({ testID: 'akun-ganti-akun-toggle' }).props.onPress();
-    });
-    await ReactTestRenderer.act(async () => {
-      await root.findByProps({ testID: 'switch-to-siti' }).props.onPress();
+      await root.findByProps({ testID: 'modal-switch-siti' }).props.onPress();
     });
     expect(
       root.findByProps({ testID: 'resto-card-resto-laweyan' }),

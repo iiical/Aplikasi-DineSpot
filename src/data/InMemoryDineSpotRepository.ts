@@ -35,6 +35,9 @@ import {
   Slot,
   StatusSlot,
   TableCounts,
+  TambahMejaInput,
+  TambahSlotInput,
+  UbahMejaInput,
 } from './models';
 import { createSeedDatabase } from './seedData';
 
@@ -609,6 +612,228 @@ export class InMemoryDineSpotRepository implements DineSpotRepository {
     return info;
   }
 
+  public async tambahMeja(input: TambahMejaInput): Promise<Meja> {
+    return this.mutex.runExclusive(() => {
+      this.requireMitraForRestaurant(input.restoranId);
+      const restoran = this.tables.restoran.find(r => r.id === input.restoranId);
+      if (!restoran || !restoran.aktif) {
+        throw new DineSpotError('NOT_FOUND', 'Restoran tidak ditemukan.');
+      }
+
+      const kodeMeja = input.kodeMeja.trim().toUpperCase();
+      if (!kodeMeja) {
+        throw new DineSpotError('VALIDATION_ERROR', 'Kode meja wajib diisi.');
+      }
+      if (!Number.isInteger(input.kapasitas) || input.kapasitas < 1) {
+        throw new DineSpotError(
+          'VALIDATION_ERROR',
+          'Kapasitas meja harus bilangan bulat minimal 1 tamu.',
+        );
+      }
+
+      const duplicate = this.tables.meja.some(
+        m =>
+          m.restoranId === input.restoranId &&
+          m.kodeMeja.toUpperCase() === kodeMeja,
+      );
+      if (duplicate) {
+        throw new DineSpotError(
+          'VALIDATION_ERROR',
+          `Kode meja ${kodeMeja} sudah terdaftar di restoran ini.`,
+        );
+      }
+
+      const mejaBaru: Meja = {
+        id: this.nextId('meja'),
+        restoranId: input.restoranId,
+        kodeMeja,
+        kapasitas: input.kapasitas,
+        area: input.area,
+        aktif: true,
+      };
+      this.tables.meja.push(mejaBaru);
+      this.commitAndNotify();
+      return cloneValue(mejaBaru);
+    });
+  }
+
+  public async ubahMeja(
+    mejaId: string,
+    input: UbahMejaInput,
+  ): Promise<Meja> {
+    return this.mutex.runExclusive(() => {
+      const meja = this.tables.meja.find(m => m.id === mejaId);
+      if (!meja) {
+        throw new DineSpotError('NOT_FOUND', 'Meja tidak ditemukan.');
+      }
+      this.requireMitraForRestaurant(meja.restoranId);
+
+      const kodeMeja = input.kodeMeja.trim().toUpperCase();
+      if (!kodeMeja) {
+        throw new DineSpotError('VALIDATION_ERROR', 'Kode meja wajib diisi.');
+      }
+      if (!Number.isInteger(input.kapasitas) || input.kapasitas < 1) {
+        throw new DineSpotError(
+          'VALIDATION_ERROR',
+          'Kapasitas meja harus bilangan bulat minimal 1 tamu.',
+        );
+      }
+
+      const duplicate = this.tables.meja.some(
+        m =>
+          m.id !== meja.id &&
+          m.restoranId === meja.restoranId &&
+          m.kodeMeja.toUpperCase() === kodeMeja,
+      );
+      if (duplicate) {
+        throw new DineSpotError(
+          'VALIDATION_ERROR',
+          `Kode meja ${kodeMeja} sudah digunakan meja lain.`,
+        );
+      }
+
+      // BR04: Tolak memperkecil kapasitas di bawah jumlah tamu pada alokasi aktif
+      const activeAllocations = this.tables.alokasi.filter(
+        a => a.mejaId === meja.id && a.status === 'AKTIF',
+      );
+      for (const alok of activeAllocations) {
+        const res = this.tables.reservasi.find(r => r.id === alok.reservasiId);
+        if (res && input.kapasitas < res.jumlahTamu) {
+          throw new DineSpotError(
+            'BR04_CONCURRENCY_CONFLICT',
+            `Meja memiliki alokasi aktif untuk ${res.jumlahTamu} tamu.`,
+          );
+        }
+      }
+
+      meja.kodeMeja = kodeMeja;
+      meja.kapasitas = input.kapasitas;
+      meja.area = input.area;
+      this.commitAndNotify();
+      return cloneValue(meja);
+    });
+  }
+
+  public async ubahStatusMeja(mejaId: string, aktif: boolean): Promise<Meja> {
+    return this.mutex.runExclusive(() => {
+      const meja = this.tables.meja.find(m => m.id === mejaId);
+      if (!meja) {
+        throw new DineSpotError('NOT_FOUND', 'Meja tidak ditemukan.');
+      }
+      this.requireMitraForRestaurant(meja.restoranId);
+
+      // BR04: Tolak menonaktifkan meja yang masih memiliki alokasi aktif
+      if (!aktif) {
+        const hasActiveAllocation = this.tables.alokasi.some(
+          a => a.mejaId === meja.id && a.status === 'AKTIF',
+        );
+        if (hasActiveAllocation) {
+          throw new DineSpotError(
+            'BR04_CONCURRENCY_CONFLICT',
+            `Meja ${meja.kodeMeja} masih memiliki alokasi aktif dan tidak dapat dinonaktifkan.`,
+          );
+        }
+      }
+
+      meja.aktif = aktif;
+      this.commitAndNotify();
+      return cloneValue(meja);
+    });
+  }
+
+  public async tambahSlot(input: TambahSlotInput): Promise<Slot> {
+    return this.mutex.runExclusive(() => {
+      this.requireMitraForRestaurant(input.restoranId);
+      const restoran = this.tables.restoran.find(r => r.id === input.restoranId);
+      if (!restoran || !restoran.aktif) {
+        throw new DineSpotError('NOT_FOUND', 'Restoran tidak ditemukan.');
+      }
+
+      const tanggal = input.tanggal.trim();
+      const jamMulai = input.jamMulai.trim();
+      const jamSelesai = input.jamSelesai.trim();
+      if (
+        !/^\d{4}-\d{2}-\d{2}$/.test(tanggal) ||
+        !/^\d{2}:\d{2}$/.test(jamMulai) ||
+        !/^\d{2}:\d{2}$/.test(jamSelesai)
+      ) {
+        throw new DineSpotError(
+          'BR01_SLOT_INVALID',
+          'Format tanggal (YYYY-MM-DD) atau jam (HH:mm) tidak valid.',
+        );
+      }
+
+      if (
+        !Number.isInteger(input.batasKonfirmasiMenit) ||
+        input.batasKonfirmasiMenit < 1
+      ) {
+        throw new DineSpotError(
+          'VALIDATION_ERROR',
+          'Batas konfirmasi harus minimal 1 menit.',
+        );
+      }
+
+      const { iso: nowIso, ms: nowMs } = normalizeIsoTimestamp(input.nowIso);
+      const startMs = parseWibDateTimeMs(tanggal, jamMulai);
+      const endMs = parseWibDateTimeMs(tanggal, jamSelesai);
+
+      if (endMs <= startMs) {
+        throw new DineSpotError(
+          'BR01_SLOT_INVALID',
+          'Jam selesai harus lebih akhir daripada jam mulai.',
+        );
+      }
+
+      if (startMs <= nowMs) {
+        throw new DineSpotError(
+          'BR01_SLOT_INVALID',
+          'Slot baru harus dijadwalkan di waktu mendatang.',
+        );
+      }
+
+      // BR01: Pastikan slot berada di dalam jam buka restoran
+      const openMs = parseWibDateTimeMs(tanggal, restoran.jamBuka);
+      const closeMs = parseWibDateTimeMs(tanggal, restoran.jamTutup);
+      if (startMs < openMs || endMs > closeMs) {
+        throw new DineSpotError(
+          'BR01_SLOT_INVALID',
+          `Slot harus berada di dalam jam operasional (${restoran.jamBuka} - ${restoran.jamTutup} WIB).`,
+        );
+      }
+
+      // BR01: Cegah slot tumpang tindih pada restoran dan tanggal yang sama
+      const overlap = this.tables.slot.some(s => {
+        if (s.restoranId !== input.restoranId || s.tanggal !== tanggal) {
+          return false;
+        }
+        const sStart = parseWibDateTimeMs(s.tanggal, s.jamMulai);
+        const sEnd = parseWibDateTimeMs(s.tanggal, s.jamSelesai);
+        return startMs < sEnd && endMs > sStart;
+      });
+      if (overlap) {
+        throw new DineSpotError(
+          'BR01_SLOT_INVALID',
+          'Rentang waktu slot bertabrakan dengan slot yang sudah ada.',
+        );
+      }
+
+      const durasiMenit = Math.round((endMs - startMs) / 60_000);
+      const slotBaru: Slot = {
+        id: this.nextId('slot'),
+        restoranId: input.restoranId,
+        tanggal,
+        jamMulai,
+        jamSelesai,
+        durasiMenit,
+        statusSlot: 'BUKA',
+        batasKonfirmasiMenit: input.batasKonfirmasiMenit,
+      };
+      this.tables.slot.push(slotBaru);
+      this.commitAndNotify(nowIso);
+      return cloneValue(slotBaru);
+    });
+  }
+
   public async ubahStatusSlot(
     slotId: string,
     statusSlot: StatusSlot,
@@ -619,6 +844,17 @@ export class InMemoryDineSpotRepository implements DineSpotRepository {
         throw new DineSpotError('NOT_FOUND', 'Slot tidak ditemukan.');
       }
       this.requireMitraForRestaurant(slot.restoranId);
+      if (statusSlot === 'TUTUP') {
+        const hasActiveAllocation = this.tables.alokasi.some(
+          a => a.slotId === slot.id && a.status === 'AKTIF',
+        );
+        if (hasActiveAllocation) {
+          throw new DineSpotError(
+            'BR04_CONCURRENCY_CONFLICT',
+            'Slot masih memiliki alokasi meja aktif dan tidak dapat ditutup.',
+          );
+        }
+      }
       slot.statusSlot = statusSlot;
       this.commitAndNotify();
       return cloneValue(slot);

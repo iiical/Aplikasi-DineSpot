@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   ScrollView,
   StyleSheet,
@@ -25,7 +25,10 @@ export function MitraNavigator(): React.JSX.Element {
   const snapshot = useDineSpotSnapshot();
   const sesi = snapshot.sesiAktif;
 
-  const restoranIds = sesi?.restoranMitraIds ?? [];
+  const restoranIds = useMemo(
+    () => sesi?.restoranMitraIds ?? [],
+    [sesi?.restoranMitraIds],
+  );
   const [tab, setTab] = useState<MitraTab>('pengaturan');
   const [restoranId, setRestoranId] = useState<string>(restoranIds[0] ?? '');
   const [accountModalVisible, setAccountModalVisible] = useState(false);

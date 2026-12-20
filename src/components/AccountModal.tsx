@@ -95,6 +95,7 @@ export function AccountModal({
                   return (
                     <TouchableOpacity
                       key={acc.email}
+                      testID={`modal-switch-${acc.id}`}
                       style={[
                         styles.switchRow,
                         isCurrent && styles.switchRowActive,

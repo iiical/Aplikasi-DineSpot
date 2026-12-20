@@ -206,4 +206,26 @@ export interface PersistedPayload {
   sesiAktif: SesiAktif | null;
 }
 
+export interface TambahMejaInput {
+  restoranId: string;
+  kodeMeja: string;
+  kapasitas: number;
+  area: Meja['area'];
+}
+
+export interface UbahMejaInput {
+  kodeMeja: string;
+  kapasitas: number;
+  area: Meja['area'];
+}
+
+export interface TambahSlotInput {
+  restoranId: string;
+  tanggal: string;
+  jamMulai: string;
+  jamSelesai: string;
+  batasKonfirmasiMenit: number;
+  nowIso?: string;
+}
+
 export type AkunPublik = Omit<Akun, 'passwordHash'>;

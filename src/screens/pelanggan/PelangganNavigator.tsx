@@ -2,7 +2,6 @@ import React, { useEffect, useRef, useState } from 'react';
 import {
   Animated,
   Easing,
-  ScrollView,
   StyleSheet,
   Text,
   TouchableOpacity,
@@ -13,12 +12,12 @@ import { AccountModal } from '../../components/AccountModal';
 import {
   CompassTabIcon,
   ReceiptTabIcon,
-  StoreTabIcon,
   UserTabIcon,
 } from '../../components/Icons';
 import { SplashScreen } from '../../components/SplashScreen';
 import { useDineSpot } from '../../context/DineSpotContext';
-import { COLORS, SHADOW_SM } from '../../theme/tokens';
+import { COLORS } from '../../theme/tokens';
+import { MitraNavigator } from '../mitra/MitraNavigator';
 import { AkunScreen } from './AkunScreen';
 import { DetailReservasiScreen } from './DetailReservasiScreen';
 import { DetailRestoranScreen } from './DetailRestoranScreen';
@@ -171,7 +170,11 @@ export function PelangganNavigator({
     );
   }
 
-  const isMitraMode = sesi?.modeAktif === 'MITRA';
+  // Sambungkan langsung ke MitraNavigator saat akun Mitra aktif.
+  if (sesi?.modeAktif === 'MITRA') {
+    return <MitraNavigator />;
+  }
+
   const isRootTab =
     currentRoute.name === 'jelajah' ||
     currentRoute.name === 'riwayat' ||
@@ -186,72 +189,7 @@ export function PelangganNavigator({
         .toUpperCase()
     : '';
 
-  const renderMitraShell = () => {
-    if (!sesi) {
-      return null;
-    }
-    const managed = sesi.restoranMitraIds
-      .map(id => {
-        const resto = repo.getRestoranById(id);
-        const menunggu = repo
-          .getReservasiByRestoran(id)
-          .filter(r => r.status === 'MENUNGGU').length;
-        return { resto, menunggu };
-      })
-      .filter(item => Boolean(item.resto));
-
-    return (
-      <ScrollView
-        style={styles.mitraContainer}
-        contentContainerStyle={styles.mitraContent}
-        testID="mitra-mode-shell">
-        <View style={styles.mitraHero}>
-          <Text style={styles.mitraBadge}>MODE MITRA AKTIF</Text>
-          <Text style={styles.mitraTitle}>{sesi.nama}</Text>
-          <Text style={styles.mitraSub}>
-            Ringkasan permintaan reservasi restoran Anda.
-          </Text>
-        </View>
-
-        {managed.map(({ resto, menunggu }) =>
-          resto ? (
-            <View key={resto.id} style={styles.mitraRestoCard}>
-              <View style={styles.mitraRestoInfo}>
-                <Text style={styles.mitraRestoName}>{resto.nama}</Text>
-                <Text style={styles.mitraRestoMeta}>
-                  {resto.kecamatan} · {resto.jamBuka}–{resto.jamTutup} WIB
-                </Text>
-              </View>
-              <View style={styles.mitraCountBox}>
-                <Text style={styles.mitraCountNum}>{menunggu}</Text>
-                <Text style={styles.mitraCountLabel}>Menunggu</Text>
-              </View>
-            </View>
-          ) : null,
-        )}
-
-        <View style={styles.mitraNoteCard}>
-          <Text style={styles.mitraNoteTitle}>Layar Mitra Segera Hadir</Text>
-          <Text style={styles.mitraNoteDesc}>
-            Fitur kelola meja, slot, konfirmasi pesanan, dan check-in untuk
-            akun Mitra sedang disiapkan oleh tim Mitra.
-          </Text>
-          <TouchableOpacity
-            testID="mitra-manage-account-btn"
-            style={styles.mitraSwitchBtn}
-            onPress={() => switchRootTab('akun')}>
-            <Text style={styles.mitraSwitchBtnText}>Kelola / Ganti Akun</Text>
-          </TouchableOpacity>
-        </View>
-      </ScrollView>
-    );
-  };
-
   const renderScreen = () => {
-    if (isMitraMode && currentRoute.name !== 'akun') {
-      return renderMitraShell();
-    }
-
     switch (currentRoute.name) {
       case 'jelajah':
         return (
@@ -332,15 +270,8 @@ export function PelangganNavigator({
         <View style={styles.appHeader}>
           <View style={styles.brandRow}>
             <Text style={styles.brand}>DineSpot</Text>
-            <View
-              style={[styles.cityTag, isMitraMode && styles.mitraHeaderTag]}>
-              <Text
-                style={[
-                  styles.cityTagText,
-                  isMitraMode && styles.mitraHeaderTagText,
-                ]}>
-                {isMitraMode ? 'Mitra' : 'Solo'}
-              </Text>
+            <View style={styles.cityTag}>
+              <Text style={styles.cityTagText}>Solo</Text>
             </View>
           </View>
 
@@ -368,69 +299,45 @@ export function PelangganNavigator({
 
       {isRootTab ? (
         <View style={styles.bottomTabs}>
-          {isMitraMode ? (
-            <TouchableOpacity
-              testID="tab-mitra"
-              style={styles.tabItem}
-              onPress={() => switchRootTab('jelajah')}>
-              <StoreTabIcon
-                color={
-                  currentRoute.name !== 'akun'
-                    ? COLORS.primary
-                    : COLORS.textSecondary
-                }
-              />
-              <Text
-                style={[
-                  styles.tabLabel,
-                  currentRoute.name !== 'akun' && styles.tabLabelActive,
-                ]}>
-                Mitra
-              </Text>
-            </TouchableOpacity>
-          ) : (
-            <>
-              <TouchableOpacity
-                testID="tab-jelajah"
-                style={styles.tabItem}
-                onPress={() => switchRootTab('jelajah')}>
-                <CompassTabIcon
-                  color={
-                    currentRoute.name === 'jelajah'
-                      ? COLORS.primary
-                      : COLORS.textSecondary
-                  }
-                />
-                <Text
-                  style={[
-                    styles.tabLabel,
-                    currentRoute.name === 'jelajah' && styles.tabLabelActive,
-                  ]}>
-                  Jelajah
-                </Text>
-              </TouchableOpacity>
+          <TouchableOpacity
+            testID="tab-jelajah"
+            style={styles.tabItem}
+            onPress={() => switchRootTab('jelajah')}>
+            <CompassTabIcon
+              color={
+                currentRoute.name === 'jelajah'
+                  ? COLORS.primary
+                  : COLORS.textSecondary
+              }
+            />
+            <Text
+              style={[
+                styles.tabLabel,
+                currentRoute.name === 'jelajah' && styles.tabLabelActive,
+              ]}>
+              Jelajah
+            </Text>
+          </TouchableOpacity>
 
-              <TouchableOpacity
-                testID="tab-riwayat"
-                style={styles.tabItem}
-                onPress={() => switchRootTab('riwayat')}>
-                <ReceiptTabIcon
-                  color={
-                    currentRoute.name === 'riwayat'
-                      ? COLORS.primary
-                      : COLORS.textSecondary
-                  }
-                />
-                <Text
-                  style={[
-                    styles.tabLabel,
-                    currentRoute.name === 'riwayat' && styles.tabLabelActive,
-                  ]}>
-                  Riwayat
-                </Text>
-              </TouchableOpacity>
-            </>
-          )}
+          <TouchableOpacity
+            testID="tab-riwayat"
+            style={styles.tabItem}
+            onPress={() => switchRootTab('riwayat')}>
+            <ReceiptTabIcon
+              color={
+                currentRoute.name === 'riwayat'
+                  ? COLORS.primary
+                  : COLORS.textSecondary
+              }
+            />
+            <Text
+              style={[
+                styles.tabLabel,
+                currentRoute.name === 'riwayat' && styles.tabLabelActive,
+              ]}>
+              Riwayat
+            </Text>
+          </TouchableOpacity>
 
           <TouchableOpacity
             testID="tab-akun"
@@ -503,12 +410,6 @@ const styles = StyleSheet.create({
     fontWeight: '700',
     color: COLORS.textSecondary,
   },
-  mitraHeaderTag: {
-    backgroundColor: COLORS.primaryLight,
-  },
-  mitraHeaderTagText: {
-    color: COLORS.primary,
-  },
   avatarBtn: {
     width: 34,
     height: 34,
@@ -560,117 +461,6 @@ const styles = StyleSheet.create({
   },
   tabLabelActive: {
     color: COLORS.primary,
-    fontWeight: '800',
-  },
-  mitraContainer: {
-    flex: 1,
-    backgroundColor: COLORS.bgCanvas,
-  },
-  mitraContent: {
-    padding: 16,
-    paddingBottom: 32,
-  },
-  mitraHero: {
-    backgroundColor: COLORS.primaryDark,
-    borderRadius: 20,
-    padding: 18,
-    marginBottom: 14,
-  },
-  mitraBadge: {
-    alignSelf: 'flex-start',
-    fontSize: 10,
-    fontWeight: '800',
-    color: COLORS.primary,
-    backgroundColor: COLORS.primaryLight,
-    paddingHorizontal: 9,
-    paddingVertical: 3,
-    borderRadius: 999,
-    overflow: 'hidden',
-    marginBottom: 8,
-  },
-  mitraTitle: {
-    fontSize: 20,
-    fontWeight: '800',
-    color: '#FFFFFF',
-  },
-  mitraSub: {
-    fontSize: 13,
-    color: '#FED7AA',
-    marginTop: 4,
-    lineHeight: 18,
-  },
-  mitraRestoCard: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    backgroundColor: COLORS.surface,
-    borderRadius: 18,
-    borderWidth: 1,
-    borderColor: COLORS.borderLight,
-    padding: 14,
-    marginBottom: 10,
-    gap: 12,
-    ...SHADOW_SM,
-  },
-  mitraRestoInfo: {
-    flex: 1,
-  },
-  mitraRestoName: {
-    fontSize: 15,
-    fontWeight: '800',
-    color: COLORS.textPrimary,
-  },
-  mitraRestoMeta: {
-    fontSize: 12,
-    color: COLORS.textSecondary,
-    marginTop: 2,
-  },
-  mitraCountBox: {
-    backgroundColor: COLORS.warningBg,
-    borderRadius: 12,
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    alignItems: 'center',
-  },
-  mitraCountNum: {
-    fontSize: 18,
-    fontWeight: '900',
-    color: COLORS.warningText,
-  },
-  mitraCountLabel: {
-    fontSize: 10,
-    fontWeight: '700',
-    color: COLORS.warningText,
-  },
-  mitraNoteCard: {
-    backgroundColor: COLORS.surface,
-    borderRadius: 18,
-    borderWidth: 1,
-    borderColor: COLORS.borderLight,
-    padding: 16,
-    marginTop: 4,
-    ...SHADOW_SM,
-  },
-  mitraNoteTitle: {
-    fontSize: 15,
-    fontWeight: '800',
-    color: COLORS.textPrimary,
-  },
-  mitraNoteDesc: {
-    fontSize: 13,
-    color: COLORS.textSecondary,
-    lineHeight: 19,
-    marginTop: 6,
-    marginBottom: 14,
-  },
-  mitraSwitchBtn: {
-    backgroundColor: COLORS.primary,
-    borderRadius: 14,
-    paddingVertical: 13,
-    alignItems: 'center',
-  },
-  mitraSwitchBtnText: {
-    color: '#FFFFFF',
-    fontSize: 14,
     fontWeight: '800',
   },
 });
