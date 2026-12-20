@@ -45,6 +45,21 @@ export function formatTanggalWib(tanggal: string): string {
 }
 
 /**
+ * Format tanggal YYYY-MM-DD ke tampilan singkat (mis. Sab, 19 Des).
+ */
+export function formatTanggalPendekWib(tanggal: string): string {
+  const parts = tanggal.split('-').map(Number);
+  if (parts.length !== 3 || parts.some(Number.isNaN)) {
+    return tanggal;
+  }
+  const [year, month, day] = parts;
+  const dateUtc = new Date(Date.UTC(year, month - 1, day));
+  const hari = HARI_ID[dateUtc.getUTCDay()] ?? '';
+  const bulan = BULAN_ID[month - 1] ?? '';
+  return `${hari}, ${day} ${bulan}`;
+}
+
+/**
  * Format jam slot dalam WIB (mis. 17:00 - 19:00 WIB).
  */
 export function formatJamSlotWib(jamMulai: string, jamSelesai: string): string {
@@ -98,34 +113,34 @@ export interface StatusStyleMeta {
 
 const STATUS_META: Record<StatusReservasi, StatusStyleMeta> = {
   MENUNGGU: {
-    label: 'Menunggu Konfirmasi',
+    label: 'Menunggu',
     backgroundColor: '#FEF3C7',
     textColor: '#92400E',
-    borderColor: '#F59E0B',
+    borderColor: '#FDE68A',
   },
   DIKONFIRMASI: {
     label: 'Dikonfirmasi',
     backgroundColor: '#DCFCE7',
     textColor: '#166534',
-    borderColor: '#22C55E',
+    borderColor: '#86EFAC',
   },
   DITOLAK: {
     label: 'Ditolak',
     backgroundColor: '#FEE2E2',
     textColor: '#991B1B',
-    borderColor: '#EF4444',
+    borderColor: '#FCA5A5',
   },
   KEDALUWARSA: {
     label: 'Kedaluwarsa',
-    backgroundColor: '#F3F4F6',
-    textColor: '#4B5563',
-    borderColor: '#9CA3AF',
+    backgroundColor: '#F5F5F4',
+    textColor: '#57534E',
+    borderColor: '#E7E5E4',
   },
   KUNJUNGAN_TERCATAT: {
     label: 'Kunjungan Tercatat',
     backgroundColor: '#DBEAFE',
     textColor: '#1E40AF',
-    borderColor: '#3B82F6',
+    borderColor: '#93C5FD',
   },
 };
 

@@ -39,8 +39,32 @@ async function renderWithProvider(
 }
 
 describe('Mode Pelanggan UI (F02, F03, F04)', () => {
+  test('Menampilkan tampilan loading awal (Splash) lalu masuk ke layar Jelajah', async () => {
+    const { renderer } = await renderWithProvider(
+      <PelangganNavigator initialSplashMs={150} />,
+    );
+
+    expect(
+      renderer.root.findByProps({ testID: 'app-splash-loading' }),
+    ).toBeTruthy();
+
+    await ReactTestRenderer.act(async () => {
+      await new Promise<void>(resolve => setTimeout(resolve, 220));
+    });
+
+    expect(
+      renderer.root.findByProps({ testID: 'resto-card-resto-laweyan' }),
+    ).toBeTruthy();
+
+    await ReactTestRenderer.act(async () => {
+      renderer.unmount();
+    });
+  });
+
   test('F02: Jelajah pencarian case-insensitive, filter gabungan, dan Detail Restoran', async () => {
-    const { renderer } = await renderWithProvider(<PelangganNavigator />);
+    const { renderer } = await renderWithProvider(
+      <PelangganNavigator initialSplashMs={0} />,
+    );
     const root = renderer.root;
 
     // Ketiga restoran Surakarta muncul di awal
@@ -78,6 +102,12 @@ describe('Mode Pelanggan UI (F02, F03, F04)', () => {
     expect(allText).toContain('21:30');
     expect(allText).toContain('Selat Solo Daging Has');
     expect(allText).toContain('Rp34.000');
+
+    // Kembali ke Jelajah melalui stack navigation -> kartu Jelajah tampil lagi
+    await ReactTestRenderer.act(async () => {
+      root.findByProps({ testID: 'detail-resto-back-btn' }).props.onPress();
+    });
+    expect(root.findByProps({ testID: 'resto-card-resto-laweyan' })).toBeTruthy();
 
     await ReactTestRenderer.act(async () => {
       renderer.unmount();
@@ -176,7 +206,10 @@ describe('Mode Pelanggan UI (F02, F03, F04)', () => {
     const repo = createDineSpotRepo({ baseDate: TEST_BASE_DATE });
     await repo.login('budi@dinespot.id', DEMO_DEFAULT_PASSWORD);
 
-    const { renderer } = await renderWithProvider(<PelangganNavigator />, repo);
+    const { renderer } = await renderWithProvider(
+      <PelangganNavigator initialSplashMs={0} />,
+      repo,
+    );
     const root = renderer.root;
 
     // Pindah ke tab Riwayat
@@ -218,6 +251,67 @@ describe('Mode Pelanggan UI (F02, F03, F04)', () => {
 
     await ReactTestRenderer.act(async () => {
       detailRenderer.unmount();
+    });
+  });
+
+  test('F01: Layar Akun, ganti akun Pelanggan dan akun Mitra tetap terpisah tanpa mode hybrid', async () => {
+    const { renderer } = await renderWithProvider(
+      <PelangganNavigator initialSplashMs={0} />,
+    );
+    const root = renderer.root;
+
+    // Buka tab Akun saat belum login, buka daftar demo, masuk sebagai Budi (Pelanggan)
+    await ReactTestRenderer.act(async () => {
+      root.findByProps({ testID: 'tab-akun' }).props.onPress();
+    });
+    await ReactTestRenderer.act(async () => {
+      root.findByProps({ testID: 'toggle-demo-accounts-btn' }).props.onPress();
+    });
+    await ReactTestRenderer.act(async () => {
+      await root.findByProps({ testID: 'demo-login-budi' }).props.onPress();
+    });
+
+    // Pastikan tidak ada pengalih mode hybrid dan Jelajah tampil untuk akun Pelanggan
+    expect(
+      root.findAllByProps({ testID: 'akun-mode-switcher-card' }),
+    ).toHaveLength(0);
+    expect(
+      root.findByProps({ testID: 'resto-card-resto-laweyan' }),
+    ).toBeTruthy();
+
+    // Buka Akun dan ganti ke akun Raka (Mitra) -> langsung masuk Mode Mitra tanpa tombol pindah ke Pelanggan
+    await ReactTestRenderer.act(async () => {
+      root.findByProps({ testID: 'tab-akun' }).props.onPress();
+    });
+    await ReactTestRenderer.act(async () => {
+      root.findByProps({ testID: 'akun-ganti-akun-toggle' }).props.onPress();
+    });
+    await ReactTestRenderer.act(async () => {
+      await root.findByProps({ testID: 'switch-to-raka' }).props.onPress();
+    });
+
+    expect(root.findByProps({ testID: 'mitra-mode-shell' })).toBeTruthy();
+    expect(
+      root.findAllByProps({ testID: 'mitra-to-pelanggan-btn' }),
+    ).toHaveLength(0);
+    expect(collectText(root)).toContain('Dapur Selat Laweyan');
+
+    // Ganti kembali ke akun Pelanggan melalui Kelola / Ganti Akun -> kembali ke Mode Pelanggan
+    await ReactTestRenderer.act(async () => {
+      root.findByProps({ testID: 'mitra-manage-account-btn' }).props.onPress();
+    });
+    await ReactTestRenderer.act(async () => {
+      root.findByProps({ testID: 'akun-ganti-akun-toggle' }).props.onPress();
+    });
+    await ReactTestRenderer.act(async () => {
+      await root.findByProps({ testID: 'switch-to-siti' }).props.onPress();
+    });
+    expect(
+      root.findByProps({ testID: 'resto-card-resto-laweyan' }),
+    ).toBeTruthy();
+
+    await ReactTestRenderer.act(async () => {
+      renderer.unmount();
     });
   });
 });

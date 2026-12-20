@@ -7,6 +7,7 @@ import {
   View,
 } from 'react-native';
 import { StatusReservasi } from '../data/models';
+import { COLORS } from '../theme/tokens';
 import { getStatusReservasiMeta } from '../utils/formatters';
 
 interface LoadingStateProps {
@@ -14,11 +15,11 @@ interface LoadingStateProps {
 }
 
 export function LoadingState({
-  message = 'Memuat data...',
+  message = 'Memuat...',
 }: LoadingStateProps): React.JSX.Element {
   return (
     <View style={styles.centerBox} testID="loading-state">
-      <ActivityIndicator size="large" color="#9A3412" />
+      <ActivityIndicator size="large" color={COLORS.primary} />
       <Text style={styles.loadingText}>{message}</Text>
     </View>
   );
@@ -26,7 +27,7 @@ export function LoadingState({
 
 interface EmptyStateProps {
   title: string;
-  description: string;
+  description?: string;
   actionLabel?: string;
   onAction?: () => void;
   testID?: string;
@@ -41,11 +42,13 @@ export function EmptyState({
 }: EmptyStateProps): React.JSX.Element {
   return (
     <View style={styles.centerBox} testID={testID}>
-      <View style={styles.emptyIconCircle}>
-        <Text style={styles.emptyIconText}>DS</Text>
+      <View style={styles.emptyDot}>
+        <Text style={styles.emptyDotText}>DS</Text>
       </View>
       <Text style={styles.emptyTitle}>{title}</Text>
-      <Text style={styles.emptyDescription}>{description}</Text>
+      {description ? (
+        <Text style={styles.emptyDescription}>{description}</Text>
+      ) : null}
       {actionLabel && onAction ? (
         <TouchableOpacity
           style={styles.actionButton}
@@ -67,10 +70,26 @@ interface FeedbackBannerProps {
 }
 
 const BANNER_COLORS = {
-  error: { bg: '#FEE2E2', border: '#EF4444', text: '#991B1B' },
-  warning: { bg: '#FEF3C7', border: '#F59E0B', text: '#92400E' },
-  info: { bg: '#DBEAFE', border: '#3B82F6', text: '#1E40AF' },
-  success: { bg: '#DCFCE7', border: '#22C55E', text: '#166534' },
+  error: {
+    bg: COLORS.errorBg,
+    border: COLORS.errorBorder,
+    text: COLORS.errorText,
+  },
+  warning: {
+    bg: COLORS.warningBg,
+    border: COLORS.warningBorder,
+    text: COLORS.warningText,
+  },
+  info: {
+    bg: COLORS.infoBg,
+    border: COLORS.infoBorder,
+    text: COLORS.infoText,
+  },
+  success: {
+    bg: COLORS.successBg,
+    border: COLORS.successBorder,
+    text: COLORS.successText,
+  },
 };
 
 export function FeedbackBanner({
@@ -128,69 +147,73 @@ const styles = StyleSheet.create({
   centerBox: {
     alignItems: 'center',
     justifyContent: 'center',
-    paddingVertical: 40,
-    paddingHorizontal: 24,
+    paddingVertical: 48,
+    paddingHorizontal: 28,
   },
   loadingText: {
-    marginTop: 12,
-    fontSize: 14,
-    color: '#57534E',
+    marginTop: 10,
+    fontSize: 13,
+    color: COLORS.textSecondary,
+    fontWeight: '500',
   },
-  emptyIconCircle: {
-    width: 56,
-    height: 56,
-    borderRadius: 28,
-    backgroundColor: '#FFEDD5',
+  emptyDot: {
+    width: 52,
+    height: 52,
+    borderRadius: 18,
+    backgroundColor: COLORS.primaryLight,
+    borderWidth: 1,
+    borderColor: COLORS.primaryBorder,
     alignItems: 'center',
     justifyContent: 'center',
-    marginBottom: 12,
+    marginBottom: 14,
   },
-  emptyIconText: {
-    fontSize: 18,
-    fontWeight: '700',
-    color: '#9A3412',
+  emptyDotText: {
+    fontSize: 16,
+    fontWeight: '900',
+    color: COLORS.primary,
   },
   emptyTitle: {
     fontSize: 16,
-    fontWeight: '700',
-    color: '#1C1917',
+    fontWeight: '800',
+    color: COLORS.textPrimary,
     textAlign: 'center',
-    marginBottom: 6,
   },
   emptyDescription: {
-    fontSize: 14,
-    color: '#57534E',
+    fontSize: 13,
+    color: COLORS.textSecondary,
     textAlign: 'center',
-    lineHeight: 20,
+    lineHeight: 19,
+    marginTop: 5,
   },
   actionButton: {
     marginTop: 16,
-    backgroundColor: '#9A3412',
-    paddingHorizontal: 18,
-    paddingVertical: 10,
-    borderRadius: 8,
+    backgroundColor: COLORS.primary,
+    paddingHorizontal: 20,
+    paddingVertical: 11,
+    borderRadius: 12,
   },
   actionButtonText: {
     color: '#FFFFFF',
-    fontSize: 14,
-    fontWeight: '600',
+    fontSize: 13,
+    fontWeight: '700',
   },
   banner: {
     borderWidth: 1,
-    borderRadius: 10,
-    padding: 12,
+    borderRadius: 14,
+    paddingHorizontal: 14,
+    paddingVertical: 11,
     marginBottom: 12,
   },
   bannerText: {
     fontSize: 13,
     lineHeight: 18,
-    fontWeight: '500',
+    fontWeight: '600',
   },
   bannerActionBtn: {
     alignSelf: 'flex-start',
     marginTop: 8,
     borderWidth: 1,
-    borderRadius: 6,
+    borderRadius: 8,
     paddingHorizontal: 10,
     paddingVertical: 5,
     backgroundColor: '#FFFFFF',
@@ -202,8 +225,8 @@ const styles = StyleSheet.create({
   badge: {
     borderWidth: 1,
     borderRadius: 999,
-    paddingHorizontal: 10,
-    paddingVertical: 4,
+    paddingHorizontal: 9,
+    paddingVertical: 3,
     alignSelf: 'flex-start',
   },
   badgeText: {
