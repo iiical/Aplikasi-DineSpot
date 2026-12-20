@@ -1,17 +1,17 @@
 import React, { useState } from 'react';
 import {
-  ActivityIndicator,
   Modal,
   ScrollView,
   StyleSheet,
   Text,
-  TextInput,
   TouchableOpacity,
   View,
 } from 'react-native';
 import { useDineSpot } from '../context/DineSpotContext';
 import { DEMO_DEFAULT_PASSWORD } from '../data/seedData';
+import { COLORS } from '../theme/tokens';
 import { extractErrorMessage } from '../utils/formatters';
+import { AuthSheetContent, DEMO_ACCOUNTS } from './AuthSheetContent';
 import { FeedbackBanner } from './StateViews';
 
 interface AccountModalProps {
@@ -19,63 +19,20 @@ interface AccountModalProps {
   onClose: () => void;
 }
 
-const DEMO_ACCOUNTS = [
-  {
-    label: 'Budi Santoso (Pelanggan)',
-    email: 'budi@dinespot.id',
-    note: 'Punya reservasi Dikonfirmasi & Kunjungan',
-  },
-  {
-    label: 'Siti Rahmawati (Pelanggan)',
-    email: 'siti@dinespot.id',
-    note: 'Punya reservasi Menunggu & Ditolak',
-  },
-  {
-    label: 'Raka Pratama (Mitra/Pelanggan)',
-    email: 'mitra@dinespot.id',
-    note: 'Akun dual-role (bisa mode Pelanggan)',
-  },
-];
-
 export function AccountModal({
   visible,
   onClose,
 }: AccountModalProps): React.JSX.Element {
   const { repo, snapshot } = useDineSpot();
   const sesi = snapshot.sesiAktif;
-
-  const [tab, setTab] = useState<'login' | 'daftar'>('login');
-  const [nama, setNama] = useState('');
-  const [email, setEmail] = useState('budi@dinespot.id');
-  const [password, setPassword] = useState(DEMO_DEFAULT_PASSWORD);
-  const [noTelepon, setNoTelepon] = useState('');
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
-  const handleLogin = async (targetEmail?: string, targetPass?: string) => {
+  const handleSwitchDemo = async (email: string) => {
     setErrorMsg(null);
     setLoading(true);
     try {
-      const result = await repo.login(
-        targetEmail ?? email,
-        targetPass ?? password,
-      );
-      if (result.modeAktif !== 'PELANGGAN' && result.peranTersedia.includes('PELANGGAN')) {
-        await repo.pindahMode('PELANGGAN');
-      }
-      onClose();
-    } catch (err) {
-      setErrorMsg(extractErrorMessage(err));
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const handleDaftar = async () => {
-    setErrorMsg(null);
-    setLoading(true);
-    try {
-      await repo.daftarPelanggan({ nama, email, password, noTelepon });
+      await repo.login(email, DEMO_DEFAULT_PASSWORD);
       onClose();
     } catch (err) {
       setErrorMsg(extractErrorMessage(err));
@@ -89,18 +46,6 @@ export function AccountModal({
     setLoading(true);
     try {
       await repo.logout();
-    } catch (err) {
-      setErrorMsg(extractErrorMessage(err));
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const handlePindahPelanggan = async () => {
-    setErrorMsg(null);
-    setLoading(true);
-    try {
-      await repo.pindahMode('PELANGGAN');
       onClose();
     } catch (err) {
       setErrorMsg(extractErrorMessage(err));
@@ -117,10 +62,9 @@ export function AccountModal({
       onRequestClose={onClose}>
       <View style={styles.overlay}>
         <View style={styles.sheet}>
+          <View style={styles.handle} />
           <View style={styles.header}>
-            <Text style={styles.title}>
-              {sesi ? 'Akun Pelanggan' : 'Masuk ke DineSpot'}
-            </Text>
+            <Text style={styles.title}>{sesi ? 'Akun Aktif' : 'Masuk Akun'}</Text>
             <TouchableOpacity onPress={onClose} style={styles.closeBtn}>
               <Text style={styles.closeText}>Tutup</Text>
             </TouchableOpacity>
@@ -129,150 +73,54 @@ export function AccountModal({
           <ScrollView
             showsVerticalScrollIndicator={false}
             keyboardShouldPersistTaps="handled">
-            {errorMsg ? (
-              <FeedbackBanner type="error" message={errorMsg} />
-            ) : null}
+            {errorMsg ? <FeedbackBanner type="error" message={errorMsg} /> : null}
 
             {sesi ? (
-              <View style={styles.profileCard}>
-                <Text style={styles.profileName}>{sesi.nama}</Text>
-                <Text style={styles.profileEmail}>{sesi.email}</Text>
-                <Text style={styles.profileRole}>
-                  Mode aktif: {sesi.modeAktif} · Akses:{' '}
-                  {sesi.peranTersedia.join(', ')}
-                </Text>
-
-                {sesi.modeAktif !== 'PELANGGAN' &&
-                sesi.peranTersedia.includes('PELANGGAN') ? (
-                  <TouchableOpacity
-                    style={styles.secondaryBtn}
-                    onPress={handlePindahPelanggan}
-                    disabled={loading}>
-                    <Text style={styles.secondaryBtnText}>
-                      Beralih ke Mode Pelanggan
+              <View>
+                <View style={styles.profileBox}>
+                  <Text style={styles.profileName}>{sesi.nama}</Text>
+                  <Text style={styles.profileEmail}>{sesi.email}</Text>
+                  <View style={styles.rolePill}>
+                    <Text style={styles.rolePillText}>
+                      {sesi.modeAktif === 'MITRA'
+                        ? 'Akun Mitra Restoran'
+                        : 'Akun Pelanggan'}
                     </Text>
-                  </TouchableOpacity>
-                ) : null}
+                  </View>
+                </View>
+
+                <Text style={styles.switchTitle}>Ganti Akun</Text>
+                {DEMO_ACCOUNTS.map(acc => {
+                  const isCurrent = acc.email === sesi.email;
+                  return (
+                    <TouchableOpacity
+                      key={acc.email}
+                      style={[
+                        styles.switchRow,
+                        isCurrent && styles.switchRowActive,
+                      ]}
+                      disabled={loading || isCurrent}
+                      onPress={() => handleSwitchDemo(acc.email)}>
+                      <View>
+                        <Text style={styles.switchName}>{acc.nama}</Text>
+                        <Text style={styles.switchRole}>{acc.roleLabel}</Text>
+                      </View>
+                      <Text style={styles.switchAction}>
+                        {isCurrent ? 'Aktif' : 'Pilih'}
+                      </Text>
+                    </TouchableOpacity>
+                  );
+                })}
 
                 <TouchableOpacity
                   style={styles.logoutBtn}
-                  onPress={handleLogout}
-                  disabled={loading}>
-                  <Text style={styles.logoutBtnText}>Keluar Akun</Text>
+                  disabled={loading}
+                  onPress={handleLogout}>
+                  <Text style={styles.logoutText}>Keluar dari Akun</Text>
                 </TouchableOpacity>
               </View>
             ) : (
-              <>
-                <View style={styles.tabRow}>
-                  <TouchableOpacity
-                    style={[styles.tabBtn, tab === 'login' && styles.tabActive]}
-                    onPress={() => {
-                      setTab('login');
-                      setErrorMsg(null);
-                    }}>
-                    <Text
-                      style={[
-                        styles.tabText,
-                        tab === 'login' && styles.tabTextActive,
-                      ]}>
-                      Masuk
-                    </Text>
-                  </TouchableOpacity>
-                  <TouchableOpacity
-                    style={[styles.tabBtn, tab === 'daftar' && styles.tabActive]}
-                    onPress={() => {
-                      setTab('daftar');
-                      setErrorMsg(null);
-                    }}>
-                    <Text
-                      style={[
-                        styles.tabText,
-                        tab === 'daftar' && styles.tabTextActive,
-                      ]}>
-                      Daftar Pelanggan
-                    </Text>
-                  </TouchableOpacity>
-                </View>
-
-                {tab === 'daftar' ? (
-                  <View style={styles.formSection}>
-                    <Text style={styles.label}>Nama Lengkap</Text>
-                    <TextInput
-                      style={styles.input}
-                      value={nama}
-                      onChangeText={setNama}
-                      placeholder="Contoh: Andi Wijaya"
-                      placeholderTextColor="#A8A29E"
-                    />
-                    <Text style={styles.label}>No. Telepon</Text>
-                    <TextInput
-                      style={styles.input}
-                      value={noTelepon}
-                      onChangeText={setNoTelepon}
-                      placeholder="0812xxxxxxxx"
-                      placeholderTextColor="#A8A29E"
-                      keyboardType="phone-pad"
-                    />
-                  </View>
-                ) : null}
-
-                <View style={styles.formSection}>
-                  <Text style={styles.label}>Email</Text>
-                  <TextInput
-                    style={styles.input}
-                    value={email}
-                    onChangeText={setEmail}
-                    placeholder="email@dinespot.id"
-                    placeholderTextColor="#A8A29E"
-                    autoCapitalize="none"
-                    keyboardType="email-address"
-                  />
-                  <Text style={styles.label}>Kata Sandi</Text>
-                  <TextInput
-                    style={styles.input}
-                    value={password}
-                    onChangeText={setPassword}
-                    placeholder="Minimal 6 karakter"
-                    placeholderTextColor="#A8A29E"
-                    secureTextEntry
-                  />
-
-                  <TouchableOpacity
-                    style={styles.primaryBtn}
-                    onPress={() =>
-                      tab === 'login' ? handleLogin() : handleDaftar()
-                    }
-                    disabled={loading}>
-                    {loading ? (
-                      <ActivityIndicator color="#FFFFFF" />
-                    ) : (
-                      <Text style={styles.primaryBtnText}>
-                        {tab === 'login' ? 'Masuk' : 'Daftar & Masuk'}
-                      </Text>
-                    )}
-                  </TouchableOpacity>
-                </View>
-
-                <View style={styles.demoBox}>
-                  <Text style={styles.demoTitle}>
-                    Akun Demo Cepat (Password: {DEMO_DEFAULT_PASSWORD})
-                  </Text>
-                  {DEMO_ACCOUNTS.map(acc => (
-                    <TouchableOpacity
-                      key={acc.email}
-                      style={styles.demoCard}
-                      disabled={loading}
-                      onPress={() =>
-                        handleLogin(acc.email, DEMO_DEFAULT_PASSWORD)
-                      }>
-                      <Text style={styles.demoName}>{acc.label}</Text>
-                      <Text style={styles.demoMeta}>
-                        {acc.email} — {acc.note}
-                      </Text>
-                    </TouchableOpacity>
-                  ))}
-                </View>
-              </>
+              <AuthSheetContent compact onSuccess={onClose} />
             )}
           </ScrollView>
         </View>
@@ -284,15 +132,25 @@ export function AccountModal({
 const styles = StyleSheet.create({
   overlay: {
     flex: 1,
-    backgroundColor: 'rgba(28, 25, 23, 0.45)',
+    backgroundColor: 'rgba(24, 22, 21, 0.45)',
     justifyContent: 'flex-end',
   },
   sheet: {
-    backgroundColor: '#FFFFFF',
-    borderTopLeftRadius: 20,
-    borderTopRightRadius: 20,
-    padding: 20,
-    maxHeight: '88%',
+    backgroundColor: COLORS.surface,
+    borderTopLeftRadius: 24,
+    borderTopRightRadius: 24,
+    paddingHorizontal: 20,
+    paddingTop: 10,
+    paddingBottom: 24,
+    maxHeight: '86%',
+  },
+  handle: {
+    width: 40,
+    height: 4,
+    borderRadius: 999,
+    backgroundColor: COLORS.border,
+    alignSelf: 'center',
+    marginBottom: 12,
   },
   header: {
     flexDirection: 'row',
@@ -302,151 +160,96 @@ const styles = StyleSheet.create({
   },
   title: {
     fontSize: 18,
-    fontWeight: '700',
-    color: '#1C1917',
+    fontWeight: '800',
+    color: COLORS.textPrimary,
   },
   closeBtn: {
-    paddingHorizontal: 10,
-    paddingVertical: 6,
+    paddingHorizontal: 8,
+    paddingVertical: 4,
   },
   closeText: {
     fontSize: 14,
-    fontWeight: '600',
-    color: '#9A3412',
+    fontWeight: '700',
+    color: COLORS.primary,
   },
-  profileCard: {
-    backgroundColor: '#FAF5F0',
-    borderRadius: 12,
-    padding: 16,
+  profileBox: {
+    backgroundColor: COLORS.surfaceSoft,
+    borderRadius: 16,
     borderWidth: 1,
-    borderColor: '#E7E5E4',
-  },
-  profileName: {
-    fontSize: 17,
-    fontWeight: '700',
-    color: '#1C1917',
-  },
-  profileEmail: {
-    fontSize: 14,
-    color: '#57534E',
-    marginTop: 2,
-  },
-  profileRole: {
-    fontSize: 12,
-    color: '#9A3412',
-    fontWeight: '600',
-    marginTop: 8,
-  },
-  secondaryBtn: {
-    marginTop: 14,
-    borderWidth: 1,
-    borderColor: '#9A3412',
-    borderRadius: 8,
-    paddingVertical: 10,
-    alignItems: 'center',
-    backgroundColor: '#FFFFFF',
-  },
-  secondaryBtnText: {
-    color: '#9A3412',
-    fontWeight: '700',
-    fontSize: 14,
-  },
-  logoutBtn: {
-    marginTop: 12,
-    backgroundColor: '#DC2626',
-    borderRadius: 8,
-    paddingVertical: 10,
-    alignItems: 'center',
-  },
-  logoutBtnText: {
-    color: '#FFFFFF',
-    fontWeight: '700',
-    fontSize: 14,
-  },
-  tabRow: {
-    flexDirection: 'row',
-    backgroundColor: '#F5F5F4',
-    borderRadius: 10,
-    padding: 4,
+    borderColor: COLORS.borderLight,
+    padding: 14,
     marginBottom: 14,
   },
-  tabBtn: {
-    flex: 1,
-    paddingVertical: 8,
+  profileName: {
+    fontSize: 16,
+    fontWeight: '800',
+    color: COLORS.textPrimary,
+  },
+  profileEmail: {
+    fontSize: 12,
+    color: COLORS.textSecondary,
+    marginTop: 2,
+  },
+  rolePill: {
+    alignSelf: 'flex-start',
+    marginTop: 8,
+    backgroundColor: COLORS.primaryLight,
+    paddingHorizontal: 10,
+    paddingVertical: 3,
+    borderRadius: 999,
+  },
+  rolePillText: {
+    fontSize: 11,
+    fontWeight: '700',
+    color: COLORS.primary,
+  },
+  switchTitle: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: COLORS.textSecondary,
+    marginBottom: 8,
+  },
+  switchRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
     alignItems: 'center',
-    borderRadius: 8,
-  },
-  tabActive: {
-    backgroundColor: '#FFFFFF',
-  },
-  tabText: {
-    fontSize: 13,
-    fontWeight: '600',
-    color: '#78716C',
-  },
-  tabTextActive: {
-    color: '#9A3412',
-  },
-  formSection: {
-    marginBottom: 12,
-  },
-  label: {
-    fontSize: 13,
-    fontWeight: '600',
-    color: '#44403C',
-    marginBottom: 6,
-  },
-  input: {
-    borderWidth: 1,
-    borderColor: '#D6D3D1',
-    borderRadius: 10,
+    backgroundColor: COLORS.surfaceSoft,
+    borderRadius: 12,
     paddingHorizontal: 12,
     paddingVertical: 10,
-    fontSize: 14,
-    color: '#1C1917',
-    marginBottom: 12,
-    backgroundColor: '#FFFFFF',
-  },
-  primaryBtn: {
-    backgroundColor: '#9A3412',
-    borderRadius: 10,
-    paddingVertical: 12,
-    alignItems: 'center',
-    marginTop: 4,
-  },
-  primaryBtnText: {
-    color: '#FFFFFF',
-    fontSize: 15,
-    fontWeight: '700',
-  },
-  demoBox: {
-    marginTop: 8,
-    paddingTop: 12,
-    borderTopWidth: 1,
-    borderTopColor: '#E7E5E4',
-  },
-  demoTitle: {
-    fontSize: 12,
-    fontWeight: '700',
-    color: '#57534E',
     marginBottom: 8,
   },
-  demoCard: {
-    backgroundColor: '#FFF7ED',
+  switchRowActive: {
+    backgroundColor: COLORS.primaryLight,
     borderWidth: 1,
-    borderColor: '#FED7AA',
-    borderRadius: 10,
-    padding: 10,
-    marginBottom: 8,
+    borderColor: COLORS.primaryBorder,
   },
-  demoName: {
+  switchName: {
     fontSize: 13,
     fontWeight: '700',
-    color: '#9A3412',
+    color: COLORS.textPrimary,
   },
-  demoMeta: {
+  switchRole: {
+    fontSize: 11,
+    color: COLORS.textSecondary,
+  },
+  switchAction: {
     fontSize: 12,
-    color: '#57534E',
-    marginTop: 2,
+    fontWeight: '700',
+    color: COLORS.primary,
+  },
+  logoutBtn: {
+    marginTop: 8,
+    backgroundColor: COLORS.surface,
+    borderWidth: 1,
+    borderColor: COLORS.errorBorder,
+    borderRadius: 14,
+    paddingVertical: 12,
+    alignItems: 'center',
+  },
+  logoutText: {
+    fontSize: 14,
+    fontWeight: '700',
+    color: COLORS.errorText,
   },
 });

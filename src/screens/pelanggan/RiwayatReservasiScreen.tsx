@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import {
+  RefreshControl,
   ScrollView,
   StyleSheet,
   Text,
@@ -14,10 +15,12 @@ import {
 } from '../../components/StateViews';
 import { useDineSpot } from '../../context/DineSpotContext';
 import { Reservasi, StatusReservasi } from '../../data/models';
+import { COLORS, SHADOW_SM } from '../../theme/tokens';
 import {
   extractErrorMessage,
   formatJamSlotWib,
-  formatTanggalWib,
+  formatTanggalPendekWib,
+  getStatusReservasiMeta,
 } from '../../utils/formatters';
 
 interface RiwayatReservasiScreenProps {
@@ -80,10 +83,8 @@ export function RiwayatReservasiScreen({
       const hasil = await repo.prosesKedaluwarsa();
       if (hasil.jumlahKedaluwarsa > 0) {
         setInfoMsg(
-          `Status diperbarui: ${hasil.jumlahKedaluwarsa} reservasi melewati batas konfirmasi menjadi Kedaluwarsa.`,
+          `${hasil.jumlahKedaluwarsa} reservasi diperbarui ke Kedaluwarsa.`,
         );
-      } else {
-        setInfoMsg('Status reservasi sudah paling mutakhir.');
       }
     } catch (err) {
       setErrorMsg(extractErrorMessage(err));
@@ -97,9 +98,9 @@ export function RiwayatReservasiScreen({
       <View style={styles.container}>
         <EmptyState
           testID="riwayat-auth-empty"
-          title="Masuk untuk melihat riwayat reservasi"
-          description="Riwayat dan kode kedatangan hanya ditampilkan untuk akun pelanggan yang sedang login."
-          actionLabel="Masuk Akun"
+          title="Belum masuk akun"
+          description="Masuk untuk melihat status reservasi dan kode kedatangan."
+          actionLabel="Masuk"
           onAction={onRequestLogin}
         />
       </View>
@@ -111,43 +112,49 @@ export function RiwayatReservasiScreen({
       r => r.id === item.restoranId,
     );
     const slot = snapshot.tables.slot.find(s => s.id === item.slotId);
+    const statusAccent = getStatusReservasiMeta(item.status).textColor;
 
     return (
       <TouchableOpacity
         key={item.id}
         testID={`riwayat-card-${item.id}`}
         style={styles.card}
-        activeOpacity={0.85}
+        activeOpacity={0.9}
         onPress={() => onSelectReservasi(item.id)}>
-        <View style={styles.cardTopRow}>
-          <Text style={styles.restoName} numberOfLines={1}>
-            {restoran?.nama ?? 'Restoran'}
-          </Text>
-          <StatusBadge status={item.status} />
-        </View>
-
-        <Text style={styles.cardSchedule}>
-          {slot
-            ? `${formatTanggalWib(slot.tanggal)} · ${formatJamSlotWib(
-                slot.jamMulai,
-                slot.jamSelesai,
-              )}`
-            : 'Jadwal tidak tersedia'}
-        </Text>
-        <Text style={styles.cardGuests}>{item.jumlahTamu} tamu</Text>
-
-        {item.status === 'DIKONFIRMASI' ? (
-          <View style={styles.arrivalBox} testID={`kode-kedatangan-${item.id}`}>
-            <Text style={styles.arrivalLabel}>Kode Kedatangan</Text>
-            <Text style={styles.arrivalCode}>{item.kodeReservasi}</Text>
+        <View
+          style={[styles.accentStrip, { backgroundColor: statusAccent }]}
+        />
+        <View style={styles.cardInner}>
+          <View style={styles.cardTopRow}>
+            <Text style={styles.restoName} numberOfLines={1}>
+              {restoran?.nama ?? 'Restoran'}
+            </Text>
+            <StatusBadge status={item.status} />
           </View>
-        ) : item.status === 'DITOLAK' && item.alasanPenolakan ? (
-          <Text style={styles.rejectReason} numberOfLines={2}>
-            Alasan: {item.alasanPenolakan}
-          </Text>
-        ) : null}
 
-        <Text style={styles.detailLink}>Lihat Detail Reservasi →</Text>
+          <Text style={styles.cardMeta}>
+            {slot
+              ? `${formatTanggalPendekWib(slot.tanggal)} · ${formatJamSlotWib(
+                  slot.jamMulai,
+                  slot.jamSelesai,
+                )}`
+              : 'Jadwal tidak tersedia'}{' '}
+            · {item.jumlahTamu} tamu
+          </Text>
+
+          {item.status === 'DIKONFIRMASI' ? (
+            <View
+              style={styles.arrivalBox}
+              testID={`kode-kedatangan-${item.id}`}>
+              <Text style={styles.arrivalLabel}>Kode Kedatangan</Text>
+              <Text style={styles.arrivalCode}>{item.kodeReservasi}</Text>
+            </View>
+          ) : item.status === 'DITOLAK' && item.alasanPenolakan ? (
+            <Text style={styles.rejectReason} numberOfLines={2}>
+              {item.alasanPenolakan}
+            </Text>
+          ) : null}
+        </View>
       </TouchableOpacity>
     );
   };
@@ -155,52 +162,55 @@ export function RiwayatReservasiScreen({
   return (
     <ScrollView
       style={styles.container}
-      contentContainerStyle={styles.content}>
-      <View style={styles.headerCard}>
-        <View style={styles.headerRow}>
-          <View style={styles.headerTextWrap}>
-            <Text style={styles.title}>Riwayat Reservasi</Text>
-            <Text style={styles.subtitle}>Akun: {sesi.nama}</Text>
-          </View>
-          <TouchableOpacity
-            testID="riwayat-segarkan-btn"
-            style={styles.refreshBtn}
-            onPress={handleSegarkanStatus}
-            disabled={isRefreshing}>
-            <Text style={styles.refreshBtnText}>Segarkan Status</Text>
-          </TouchableOpacity>
-        </View>
-
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={styles.filterRow}>
-          {(
-            [
-              { key: 'SEMUA', label: 'Semua' },
-              { key: 'MENUNGGU', label: 'Menunggu' },
-              { key: 'DIKONFIRMASI', label: 'Dikonfirmasi' },
-              { key: 'SELESAI_LAINNYA', label: 'Riwayat Selesai' },
-            ] as const
-          ).map(opt => {
-            const active = statusFilter === opt.key;
-            return (
-              <TouchableOpacity
-                key={opt.key}
-                style={[styles.filterChip, active && styles.filterChipActive]}
-                onPress={() => setStatusFilter(opt.key)}>
-                <Text
-                  style={[
-                    styles.filterChipText,
-                    active && styles.filterChipTextActive,
-                  ]}>
-                  {opt.label}
-                </Text>
-              </TouchableOpacity>
-            );
-          })}
-        </ScrollView>
+      contentContainerStyle={styles.content}
+      refreshControl={
+        <RefreshControl
+          refreshing={isRefreshing}
+          onRefresh={handleSegarkanStatus}
+          colors={[COLORS.primary]}
+          tintColor={COLORS.primary}
+        />
+      }>
+      <View style={styles.headerRow}>
+        <Text style={styles.headline}>Riwayat Reservasi</Text>
+        <TouchableOpacity
+          testID="riwayat-segarkan-btn"
+          style={styles.refreshBtn}
+          onPress={handleSegarkanStatus}
+          disabled={isRefreshing}>
+          <Text style={styles.refreshBtnText}>Segarkan</Text>
+        </TouchableOpacity>
       </View>
+
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        contentContainerStyle={styles.filterRow}>
+        {(
+          [
+            { key: 'SEMUA', label: 'Semua' },
+            { key: 'MENUNGGU', label: 'Menunggu' },
+            { key: 'DIKONFIRMASI', label: 'Dikonfirmasi' },
+            { key: 'SELESAI_LAINNYA', label: 'Selesai' },
+          ] as const
+        ).map(opt => {
+          const active = statusFilter === opt.key;
+          return (
+            <TouchableOpacity
+              key={opt.key}
+              style={[styles.filterChip, active && styles.filterChipActive]}
+              onPress={() => setStatusFilter(opt.key)}>
+              <Text
+                style={[
+                  styles.filterChipText,
+                  active && styles.filterChipTextActive,
+                ]}>
+                {opt.label}
+              </Text>
+            </TouchableOpacity>
+          );
+        })}
+      </ScrollView>
 
       {errorMsg ? (
         <FeedbackBanner
@@ -214,16 +224,11 @@ export function RiwayatReservasiScreen({
       {infoMsg ? <FeedbackBanner type="info" message={infoMsg} /> : null}
 
       {isRefreshing ? (
-        <LoadingState message="Menyegarkan status reservasi..." />
+        <LoadingState message="Menyegarkan status..." />
       ) : filteredReservasi.length === 0 ? (
         <EmptyState
           testID="riwayat-empty-state"
           title="Belum ada reservasi"
-          description={
-            statusFilter === 'SEMUA'
-              ? 'Anda belum pernah mengajukan reservasi. Jelajahi restoran di Surakarta untuk mulai memesan meja.'
-              : 'Tidak ada reservasi dengan filter status ini.'
-          }
           actionLabel={
             statusFilter === 'SEMUA' ? 'Jelajah Restoran' : 'Tampilkan Semua'
           }
@@ -243,83 +248,79 @@ export function RiwayatReservasiScreen({
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#F7F4EF',
+    backgroundColor: COLORS.bgCanvas,
   },
   content: {
-    padding: 16,
-    paddingBottom: 32,
-  },
-  headerCard: {
-    backgroundColor: '#FFFFFF',
-    borderRadius: 16,
-    padding: 16,
-    borderWidth: 1,
-    borderColor: '#E7E5E4',
-    marginBottom: 14,
+    paddingHorizontal: 16,
+    paddingTop: 14,
+    paddingBottom: 28,
   },
   headerRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    gap: 10,
+    marginBottom: 12,
   },
-  headerTextWrap: {
-    flex: 1,
-  },
-  title: {
-    fontSize: 20,
-    fontWeight: '800',
-    color: '#1C1917',
-  },
-  subtitle: {
-    fontSize: 13,
-    color: '#57534E',
-    marginTop: 2,
+  headline: {
+    fontSize: 22,
+    fontWeight: '900',
+    color: COLORS.textPrimary,
+    letterSpacing: -0.3,
   },
   refreshBtn: {
-    backgroundColor: '#FFF7ED',
-    borderColor: '#FDBA74',
+    backgroundColor: COLORS.primaryLight,
     borderWidth: 1,
-    borderRadius: 8,
-    paddingHorizontal: 11,
-    paddingVertical: 7,
+    borderColor: COLORS.primaryBorder,
+    borderRadius: 999,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
   },
   refreshBtnText: {
     fontSize: 12,
     fontWeight: '700',
-    color: '#9A3412',
+    color: COLORS.primary,
   },
   filterRow: {
     gap: 8,
-    marginTop: 12,
+    paddingBottom: 14,
   },
   filterChip: {
-    paddingHorizontal: 12,
+    paddingHorizontal: 13,
     paddingVertical: 7,
     borderRadius: 999,
+    backgroundColor: COLORS.surface,
     borderWidth: 1,
-    borderColor: '#D6D3D1',
-    backgroundColor: '#FAF5F0',
+    borderColor: COLORS.border,
   },
   filterChipActive: {
-    backgroundColor: '#9A3412',
-    borderColor: '#9A3412',
+    backgroundColor: COLORS.primary,
+    borderColor: COLORS.primary,
   },
   filterChipText: {
     fontSize: 12,
     fontWeight: '600',
-    color: '#44403C',
+    color: COLORS.textSecondary,
   },
   filterChipTextActive: {
     color: '#FFFFFF',
+    fontWeight: '700',
   },
   card: {
-    backgroundColor: '#FFFFFF',
-    borderRadius: 14,
-    padding: 14,
+    flexDirection: 'row',
+    backgroundColor: COLORS.surface,
+    borderRadius: 18,
     borderWidth: 1,
-    borderColor: '#E7E5E4',
+    borderColor: COLORS.borderLight,
+    overflow: 'hidden',
     marginBottom: 12,
+    ...SHADOW_SM,
+  },
+  accentStrip: {
+    width: 4,
+  },
+  cardInner: {
+    flex: 1,
+    padding: 14,
   },
   cardTopRow: {
     flexDirection: 'row',
@@ -329,26 +330,19 @@ const styles = StyleSheet.create({
   },
   restoName: {
     flex: 1,
-    fontSize: 16,
-    fontWeight: '700',
-    color: '#1C1917',
+    fontSize: 15,
+    fontWeight: '800',
+    color: COLORS.textPrimary,
   },
-  cardSchedule: {
+  cardMeta: {
     fontSize: 13,
-    fontWeight: '600',
-    color: '#44403C',
-    marginTop: 8,
-  },
-  cardGuests: {
-    fontSize: 13,
-    color: '#57534E',
-    marginTop: 2,
+    color: COLORS.textSecondary,
+    marginTop: 6,
+    fontWeight: '500',
   },
   arrivalBox: {
     marginTop: 10,
-    backgroundColor: '#ECFDF5',
-    borderWidth: 1,
-    borderColor: '#86EFAC',
+    backgroundColor: COLORS.successBg,
     borderRadius: 10,
     paddingHorizontal: 12,
     paddingVertical: 8,
@@ -359,26 +353,21 @@ const styles = StyleSheet.create({
   arrivalLabel: {
     fontSize: 12,
     fontWeight: '700',
-    color: '#166534',
+    color: COLORS.successText,
   },
   arrivalCode: {
     fontSize: 15,
-    fontWeight: '800',
-    color: '#14532D',
+    fontWeight: '900',
+    color: COLORS.successText,
     letterSpacing: 1,
   },
   rejectReason: {
     marginTop: 8,
     fontSize: 12,
-    color: '#991B1B',
-    backgroundColor: '#FEF2F2',
-    padding: 8,
+    color: COLORS.errorText,
+    backgroundColor: COLORS.errorBg,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
     borderRadius: 8,
-  },
-  detailLink: {
-    marginTop: 10,
-    fontSize: 13,
-    fontWeight: '700',
-    color: '#9A3412',
   },
 });

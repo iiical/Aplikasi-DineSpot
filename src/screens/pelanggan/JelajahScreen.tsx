@@ -1,6 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import {
   Image,
+  RefreshControl,
   ScrollView,
   StyleSheet,
   Text,
@@ -8,6 +9,7 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
+import { SearchIcon } from '../../components/Icons';
 import {
   EmptyState,
   FeedbackBanner,
@@ -15,11 +17,18 @@ import {
 } from '../../components/StateViews';
 import { useDineSpot } from '../../context/DineSpotContext';
 import { Restoran } from '../../data/models';
+import { COLORS, SHADOW_SM } from '../../theme/tokens';
 import { extractErrorMessage } from '../../utils/formatters';
 
 interface JelajahScreenProps {
   onSelectRestoran: (restoranId: string) => void;
 }
+
+const COVER_THEMES = [
+  { bg: '#6E2314', orb: 'rgba(254, 215, 170, 0.14)' },
+  { bg: '#8C2D19', orb: 'rgba(254, 243, 199, 0.14)' },
+  { bg: '#5C3A21', orb: 'rgba(253, 230, 138, 0.13)' },
+];
 
 export function JelajahScreen({
   onSelectRestoran,
@@ -86,54 +95,58 @@ export function JelajahScreen({
     }
   };
 
-  const renderCard = (item: Restoran) => {
+  const renderCard = (item: Restoran, index: number) => {
     const inisial = item.nama
       .split(' ')
       .slice(0, 2)
       .map(part => part[0] ?? '')
       .join('')
       .toUpperCase();
+    const theme = COVER_THEMES[index % COVER_THEMES.length];
 
     return (
       <TouchableOpacity
         key={item.id}
         testID={`resto-card-${item.id}`}
         style={styles.card}
-        activeOpacity={0.85}
+        activeOpacity={0.9}
         onPress={() => onSelectRestoran(item.id)}>
         {item.fotoUrl ? (
           <Image source={{ uri: item.fotoUrl }} style={styles.cardImage} />
         ) : (
-          <View style={styles.cardPlaceholder}>
-            <Text style={styles.placeholderInitial}>{inisial}</Text>
-            <Text style={styles.placeholderBadge}>{item.kategori}</Text>
+          <View style={[styles.cardCover, { backgroundColor: theme.bg }]}>
+            <View
+              style={[styles.coverOrbBig, { backgroundColor: theme.orb }]}
+            />
+            <View
+              style={[styles.coverOrbSmall, { backgroundColor: theme.orb }]}
+            />
+            <View style={styles.coverTopRow}>
+              <View style={styles.categoryPill}>
+                <Text style={styles.categoryPillText}>{item.kategori}</Text>
+              </View>
+              <View style={styles.ratingPill}>
+                <Text style={styles.ratingText}>
+                  ★ {item.rating.toFixed(1)}
+                </Text>
+              </View>
+            </View>
+            <Text style={styles.coverInitial}>{inisial}</Text>
           </View>
         )}
 
         <View style={styles.cardBody}>
-          <View style={styles.cardTopRow}>
-            <Text style={styles.cardTitle} numberOfLines={1}>
-              {item.nama}
-            </Text>
-            <View style={styles.ratingPill}>
-              <Text style={styles.ratingText}>
-                ★ {item.rating.toFixed(1)}
-              </Text>
-            </View>
-          </View>
-
-          <Text style={styles.cardMeta}>
-            {item.kategori} · Kec. {item.kecamatan}, {item.kota}
+          <Text style={styles.cardTitle} numberOfLines={1}>
+            {item.nama}
           </Text>
-          <Text style={styles.cardDesc} numberOfLines={2}>
-            {item.deskripsi}
+          <Text style={styles.cardSub}>
+            {item.kecamatan} · {item.jamBuka}–{item.jamTutup} WIB
           </Text>
-
           <View style={styles.cardFooter}>
-            <Text style={styles.cardHours}>
-              Buka {item.jamBuka} - {item.jamTutup} WIB
-            </Text>
             <Text style={styles.cardPrice}>{item.kisaranHarga}</Text>
+            <View style={styles.openDetailPill}>
+              <Text style={styles.openDetailText}>Lihat Menu ›</Text>
+            </View>
           </View>
         </View>
       </TouchableOpacity>
@@ -144,114 +157,99 @@ export function JelajahScreen({
     <ScrollView
       style={styles.container}
       contentContainerStyle={styles.content}
-      keyboardShouldPersistTaps="handled">
-      <View style={styles.heroBox}>
-        <View style={styles.heroHeaderRow}>
-          <View style={styles.heroTextWrap}>
-            <Text style={styles.heroTitle}>Jelajah Kuliner Surakarta</Text>
-            <Text style={styles.heroSubtitle}>
-              Temukan restoran pilihan dan ajukan reservasi meja dengan mudah.
-            </Text>
-          </View>
-          <TouchableOpacity
-            style={styles.refreshChip}
-            onPress={handleRefresh}
-            disabled={isLoading}>
-            <Text style={styles.refreshChipText}>Segarkan</Text>
-          </TouchableOpacity>
-        </View>
+      keyboardShouldPersistTaps="handled"
+      refreshControl={
+        <RefreshControl
+          refreshing={isLoading}
+          onRefresh={handleRefresh}
+          colors={[COLORS.primary]}
+          tintColor={COLORS.primary}
+        />
+      }>
+      <Text style={styles.headline}>Mau makan di mana?</Text>
 
-        <View style={styles.searchRow}>
+      <View style={styles.searchBarWrap}>
+        <View style={styles.searchInputBox}>
+          <SearchIcon color={COLORS.textMuted} size={16} />
           <TextInput
             testID="jelajah-search-input"
             style={styles.searchInput}
             value={kataKunci}
             onChangeText={setKataKunci}
-            placeholder="Cari nama restoran (contoh: selat, sate, kopi)..."
-            placeholderTextColor="#A8A29E"
+            placeholder="Cari restoran di Solo..."
+            placeholderTextColor={COLORS.textMuted}
             returnKeyType="search"
           />
           {kataKunci ? (
-            <TouchableOpacity
-              style={styles.clearSearchBtn}
-              onPress={() => setKataKunci('')}>
-              <Text style={styles.clearSearchText}>Hapus</Text>
+            <TouchableOpacity onPress={() => setKataKunci('')}>
+              <Text style={styles.clearInputText}>✕</Text>
             </TouchableOpacity>
           ) : null}
         </View>
-      </View>
-
-      <View style={styles.filterSection}>
-        <Text style={styles.filterLabel}>Kecamatan</Text>
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={styles.chipRow}>
-          <TouchableOpacity
-            testID="filter-kecamatan-semua"
-            style={[styles.chip, !kecamatan && styles.chipActive]}
-            onPress={() => setKecamatan('')}>
-            <Text
-              style={[styles.chipText, !kecamatan && styles.chipTextActive]}>
-              Semua
-            </Text>
-          </TouchableOpacity>
-          {daftarKecamatan.map(item => {
-            const active = kecamatan === item;
-            return (
-              <TouchableOpacity
-                key={item}
-                testID={`filter-kecamatan-${item}`}
-                style={[styles.chip, active && styles.chipActive]}
-                onPress={() => setKecamatan(active ? '' : item)}>
-                <Text style={[styles.chipText, active && styles.chipTextActive]}>
-                  {item}
-                </Text>
-              </TouchableOpacity>
-            );
-          })}
-        </ScrollView>
-
-        <Text style={styles.filterLabel}>Kategori Masakan</Text>
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={styles.chipRow}>
-          <TouchableOpacity
-            testID="filter-kategori-semua"
-            style={[styles.chip, !kategori && styles.chipActive]}
-            onPress={() => setKategori('')}>
-            <Text style={[styles.chipText, !kategori && styles.chipTextActive]}>
-              Semua
-            </Text>
-          </TouchableOpacity>
-          {daftarKategori.map(item => {
-            const active = kategori === item;
-            return (
-              <TouchableOpacity
-                key={item}
-                testID={`filter-kategori-${item}`}
-                style={[styles.chip, active && styles.chipActive]}
-                onPress={() => setKategori(active ? '' : item)}>
-                <Text style={[styles.chipText, active && styles.chipTextActive]}>
-                  {item}
-                </Text>
-              </TouchableOpacity>
-            );
-          })}
-        </ScrollView>
-      </View>
-
-      <View style={styles.resultHeader}>
-        <Text style={styles.resultCount}>
-          Menampilkan {filteredRestoran.length} restoran
-        </Text>
         {hasActiveFilter ? (
-          <TouchableOpacity onPress={handleResetFilter}>
-            <Text style={styles.resetLink}>Reset Filter</Text>
+          <TouchableOpacity
+            onPress={handleResetFilter}
+            style={styles.resetChip}>
+            <Text style={styles.resetChipText}>Reset</Text>
           </TouchableOpacity>
         ) : null}
       </View>
+
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        contentContainerStyle={styles.chipRow}>
+        <TouchableOpacity
+          testID="filter-kecamatan-semua"
+          style={[styles.chip, !kecamatan && styles.chipActive]}
+          onPress={() => setKecamatan('')}>
+          <Text style={[styles.chipText, !kecamatan && styles.chipTextActive]}>
+            Semua Area
+          </Text>
+        </TouchableOpacity>
+        {daftarKecamatan.map(item => {
+          const active = kecamatan === item;
+          return (
+            <TouchableOpacity
+              key={item}
+              testID={`filter-kecamatan-${item}`}
+              style={[styles.chip, active && styles.chipActive]}
+              onPress={() => setKecamatan(active ? '' : item)}>
+              <Text style={[styles.chipText, active && styles.chipTextActive]}>
+                {item}
+              </Text>
+            </TouchableOpacity>
+          );
+        })}
+      </ScrollView>
+
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        contentContainerStyle={[styles.chipRow, styles.secondChipRow]}>
+        <TouchableOpacity
+          testID="filter-kategori-semua"
+          style={[styles.chip, !kategori && styles.chipActive]}
+          onPress={() => setKategori('')}>
+          <Text style={[styles.chipText, !kategori && styles.chipTextActive]}>
+            Semua Sajian
+          </Text>
+        </TouchableOpacity>
+        {daftarKategori.map(item => {
+          const active = kategori === item;
+          return (
+            <TouchableOpacity
+              key={item}
+              testID={`filter-kategori-${item}`}
+              style={[styles.chip, active && styles.chipActive]}
+              onPress={() => setKategori(active ? '' : item)}>
+              <Text style={[styles.chipText, active && styles.chipTextActive]}>
+                {item}
+              </Text>
+            </TouchableOpacity>
+          );
+        })}
+      </ScrollView>
 
       {errorMsg ? (
         <FeedbackBanner
@@ -263,12 +261,12 @@ export function JelajahScreen({
       ) : null}
 
       {isLoading ? (
-        <LoadingState message="Memuat daftar restoran Surakarta..." />
+        <LoadingState message="Memuat restoran..." />
       ) : filteredRestoran.length === 0 ? (
         <EmptyState
           testID="jelajah-empty-state"
           title="Restoran tidak ditemukan"
-          description="Tidak ada restoran yang cocok dengan pencarian dan kombinasi filter kecamatan/kategori saat ini."
+          description="Coba kata kunci atau kombinasi filter lainnya."
           actionLabel={hasActiveFilter ? 'Reset Filter' : undefined}
           onAction={hasActiveFilter ? handleResetFilter : undefined}
         />
@@ -282,217 +280,196 @@ export function JelajahScreen({
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#F7F4EF',
+    backgroundColor: COLORS.bgCanvas,
   },
   content: {
-    padding: 16,
-    paddingBottom: 32,
+    paddingHorizontal: 16,
+    paddingTop: 14,
+    paddingBottom: 28,
   },
-  heroBox: {
-    backgroundColor: '#FFFFFF',
-    borderRadius: 16,
-    padding: 16,
-    borderWidth: 1,
-    borderColor: '#E7E5E4',
-    marginBottom: 14,
+  headline: {
+    fontSize: 22,
+    fontWeight: '900',
+    color: COLORS.textPrimary,
+    marginBottom: 12,
+    letterSpacing: -0.3,
   },
-  heroHeaderRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'flex-start',
-    gap: 10,
-  },
-  heroTextWrap: {
-    flex: 1,
-  },
-  heroTitle: {
-    fontSize: 20,
-    fontWeight: '800',
-    color: '#1C1917',
-  },
-  heroSubtitle: {
-    fontSize: 13,
-    color: '#57534E',
-    marginTop: 4,
-    lineHeight: 18,
-  },
-  refreshChip: {
-    backgroundColor: '#FFF7ED',
-    borderColor: '#FDBA74',
-    borderWidth: 1,
-    paddingHorizontal: 10,
-    paddingVertical: 6,
-    borderRadius: 8,
-  },
-  refreshChipText: {
-    fontSize: 12,
-    fontWeight: '700',
-    color: '#9A3412',
-  },
-  searchRow: {
+  searchBarWrap: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginTop: 12,
     gap: 8,
+    marginBottom: 12,
+  },
+  searchInputBox: {
+    flex: 1,
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: COLORS.surface,
+    borderRadius: 14,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    paddingHorizontal: 12,
+    gap: 8,
+    ...SHADOW_SM,
   },
   searchInput: {
     flex: 1,
-    backgroundColor: '#FAF5F0',
-    borderWidth: 1,
-    borderColor: '#D6D3D1',
-    borderRadius: 10,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
+    paddingVertical: 11,
     fontSize: 14,
-    color: '#1C1917',
+    color: COLORS.textPrimary,
   },
-  clearSearchBtn: {
-    paddingHorizontal: 10,
-    paddingVertical: 10,
-  },
-  clearSearchText: {
+  clearInputText: {
     fontSize: 13,
     fontWeight: '700',
-    color: '#9A3412',
+    color: COLORS.textMuted,
+    paddingHorizontal: 4,
   },
-  filterSection: {
-    marginBottom: 12,
+  resetChip: {
+    backgroundColor: COLORS.primaryLight,
+    borderWidth: 1,
+    borderColor: COLORS.primaryBorder,
+    paddingHorizontal: 12,
+    paddingVertical: 11,
+    borderRadius: 14,
   },
-  filterLabel: {
+  resetChipText: {
     fontSize: 12,
     fontWeight: '700',
-    color: '#44403C',
-    marginBottom: 6,
-    marginTop: 6,
+    color: COLORS.primary,
   },
   chipRow: {
     gap: 8,
-    paddingBottom: 4,
+    paddingBottom: 8,
+  },
+  secondChipRow: {
+    marginBottom: 12,
   },
   chip: {
-    paddingHorizontal: 12,
+    paddingHorizontal: 13,
     paddingVertical: 7,
     borderRadius: 999,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: COLORS.surface,
     borderWidth: 1,
-    borderColor: '#D6D3D1',
+    borderColor: COLORS.border,
   },
   chipActive: {
-    backgroundColor: '#9A3412',
-    borderColor: '#9A3412',
+    backgroundColor: COLORS.primary,
+    borderColor: COLORS.primary,
   },
   chipText: {
     fontSize: 12,
     fontWeight: '600',
-    color: '#44403C',
+    color: COLORS.textSecondary,
   },
   chipTextActive: {
     color: '#FFFFFF',
-  },
-  resultHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginBottom: 10,
-  },
-  resultCount: {
-    fontSize: 13,
-    fontWeight: '600',
-    color: '#57534E',
-  },
-  resetLink: {
-    fontSize: 13,
     fontWeight: '700',
-    color: '#9A3412',
   },
   card: {
-    backgroundColor: '#FFFFFF',
-    borderRadius: 16,
+    backgroundColor: COLORS.surface,
+    borderRadius: 20,
     borderWidth: 1,
-    borderColor: '#E7E5E4',
+    borderColor: COLORS.borderLight,
     overflow: 'hidden',
-    marginBottom: 14,
+    marginBottom: 16,
+    ...SHADOW_SM,
   },
   cardImage: {
     width: '100%',
-    height: 140,
+    height: 148,
   },
-  cardPlaceholder: {
-    height: 112,
-    backgroundColor: '#7C2D12',
+  cardCover: {
+    height: 124,
     padding: 14,
     justifyContent: 'space-between',
+    overflow: 'hidden',
   },
-  placeholderInitial: {
-    fontSize: 28,
-    fontWeight: '800',
-    color: '#FFEDD5',
+  coverOrbBig: {
+    position: 'absolute',
+    width: 140,
+    height: 140,
+    borderRadius: 70,
+    right: -32,
+    bottom: -45,
   },
-  placeholderBadge: {
-    alignSelf: 'flex-start',
-    backgroundColor: 'rgba(255, 255, 255, 0.18)',
-    color: '#FFFFFF',
-    fontSize: 11,
-    fontWeight: '700',
+  coverOrbSmall: {
+    position: 'absolute',
+    width: 72,
+    height: 72,
+    borderRadius: 36,
+    right: 68,
+    bottom: -24,
+  },
+  coverTopRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
+  categoryPill: {
+    backgroundColor: 'rgba(255, 255, 255, 0.2)',
     paddingHorizontal: 10,
     paddingVertical: 4,
     borderRadius: 999,
   },
-  cardBody: {
-    padding: 14,
-  },
-  cardTopRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: 8,
-  },
-  cardTitle: {
-    flex: 1,
-    fontSize: 17,
+  categoryPillText: {
+    color: '#FFFFFF',
+    fontSize: 11,
     fontWeight: '700',
-    color: '#1C1917',
   },
   ratingPill: {
-    backgroundColor: '#FEF3C7',
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: 6,
+    backgroundColor: 'rgba(255, 255, 255, 0.95)',
+    paddingHorizontal: 9,
+    paddingVertical: 4,
+    borderRadius: 999,
   },
   ratingText: {
     fontSize: 12,
-    fontWeight: '700',
-    color: '#92400E',
+    fontWeight: '800',
+    color: COLORS.warningText,
   },
-  cardMeta: {
-    fontSize: 12,
-    fontWeight: '600',
-    color: '#9A3412',
-    marginTop: 4,
+  coverInitial: {
+    fontSize: 28,
+    fontWeight: '900',
+    color: '#FFEDD5',
+    letterSpacing: 1,
   },
-  cardDesc: {
+  cardBody: {
+    padding: 14,
+  },
+  cardTitle: {
+    fontSize: 17,
+    fontWeight: '800',
+    color: COLORS.textPrimary,
+  },
+  cardSub: {
     fontSize: 13,
-    color: '#57534E',
-    marginTop: 6,
-    lineHeight: 18,
+    color: COLORS.textSecondary,
+    fontWeight: '500',
+    marginTop: 3,
   },
   cardFooter: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginTop: 10,
+    marginTop: 12,
     paddingTop: 10,
     borderTopWidth: 1,
-    borderTopColor: '#F5F5F4',
-  },
-  cardHours: {
-    fontSize: 12,
-    fontWeight: '600',
-    color: '#44403C',
+    borderTopColor: COLORS.borderLight,
   },
   cardPrice: {
-    fontSize: 12,
+    fontSize: 13,
+    fontWeight: '800',
+    color: COLORS.primary,
+  },
+  openDetailPill: {
+    backgroundColor: COLORS.primaryLight,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    borderRadius: 999,
+  },
+  openDetailText: {
+    fontSize: 11,
     fontWeight: '700',
-    color: '#1C1917',
+    color: COLORS.primary,
   },
 });

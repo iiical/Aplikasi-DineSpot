@@ -6,6 +6,7 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
+import { ChevronLeftIcon } from '../../components/Icons';
 import {
   EmptyState,
   FeedbackBanner,
@@ -13,6 +14,7 @@ import {
   StatusBadge,
 } from '../../components/StateViews';
 import { useDineSpot } from '../../context/DineSpotContext';
+import { COLORS, SHADOW_SM } from '../../theme/tokens';
 import {
   extractErrorMessage,
   formatJamSlotWib,
@@ -23,12 +25,14 @@ interface DetailReservasiScreenProps {
   reservasiId: string;
   initialSuccessMessage?: string | null;
   onBack: () => void;
+  onViewAllRiwayat?: () => void;
 }
 
 export function DetailReservasiScreen({
   reservasiId,
   initialSuccessMessage,
   onBack,
+  onViewAllRiwayat,
 }: DetailReservasiScreenProps): React.JSX.Element {
   const { repo, snapshot } = useDineSpot();
   const sesi = snapshot.sesiAktif;
@@ -59,9 +63,7 @@ export function DetailReservasiScreen({
     if (!reservasi) {
       return null;
     }
-    return (
-      snapshot.tables.slot.find(s => s.id === reservasi.slotId) ?? null
-    );
+    return snapshot.tables.slot.find(s => s.id === reservasi.slotId) ?? null;
   }, [snapshot.tables.slot, reservasi]);
 
   const alokasi = useMemo(() => {
@@ -86,11 +88,7 @@ export function DetailReservasiScreen({
     try {
       const hasil = await repo.prosesKedaluwarsa();
       if (hasil.reservasiIds.includes(reservasiId)) {
-        setInfoMsg(
-          'Reservasi ini telah melewati batas konfirmasi dan berstatus Kedaluwarsa.',
-        );
-      } else {
-        setInfoMsg('Status reservasi telah disegarkan.');
+        setInfoMsg('Reservasi melewati batas waktu dan berstatus Kedaluwarsa.');
       }
     } catch (err) {
       setErrorMsg(extractErrorMessage(err));
@@ -103,15 +101,14 @@ export function DetailReservasiScreen({
     return (
       <View style={styles.container}>
         <View style={styles.topBar}>
-          <TouchableOpacity onPress={onBack} style={styles.backBtn}>
-            <Text style={styles.backText}>← Kembali</Text>
+          <TouchableOpacity onPress={onBack} style={styles.iconCircleBtn}>
+            <ChevronLeftIcon color={COLORS.textPrimary} />
           </TouchableOpacity>
           <Text style={styles.topBarTitle}>Detail Reservasi</Text>
           <View style={styles.placeholderRight} />
         </View>
         <EmptyState
           title="Reservasi tidak ditemukan"
-          description="Data reservasi tidak ditemukan atau bukan milik akun yang sedang login."
           actionLabel="Kembali"
           onAction={onBack}
         />
@@ -122,8 +119,8 @@ export function DetailReservasiScreen({
   return (
     <View style={styles.container}>
       <View style={styles.topBar}>
-        <TouchableOpacity onPress={onBack} style={styles.backBtn}>
-          <Text style={styles.backText}>← Kembali</Text>
+        <TouchableOpacity onPress={onBack} style={styles.iconCircleBtn}>
+          <ChevronLeftIcon color={COLORS.textPrimary} />
         </TouchableOpacity>
         <Text style={styles.topBarTitle}>Detail Reservasi</Text>
         <TouchableOpacity
@@ -136,7 +133,7 @@ export function DetailReservasiScreen({
       </View>
 
       {isRefreshing ? (
-        <LoadingState message="Memperbarui status reservasi..." />
+        <LoadingState message="Memperbarui status..." />
       ) : (
         <ScrollView
           style={styles.scroll}
@@ -144,9 +141,11 @@ export function DetailReservasiScreen({
           {errorMsg ? <FeedbackBanner type="error" message={errorMsg} /> : null}
           {infoMsg ? <FeedbackBanner type="success" message={infoMsg} /> : null}
 
-          <View style={styles.card}>
+          <View style={styles.ticketCard}>
             <View style={styles.statusRow}>
-              <Text style={styles.statusHeading}>Status Reservasi</Text>
+              <Text style={styles.restoTitle} numberOfLines={1}>
+                {restoran?.nama ?? '-'}
+              </Text>
               <StatusBadge status={reservasi.status} />
             </View>
 
@@ -154,9 +153,7 @@ export function DetailReservasiScreen({
               <View
                 style={styles.arrivalCard}
                 testID="detail-kode-kedatangan-card">
-                <Text style={styles.arrivalTitle}>
-                  Kode Kedatangan (Tunjukkan saat Check-in)
-                </Text>
+                <Text style={styles.arrivalTitle}>KODE KEDATANGAN</Text>
                 <Text
                   style={styles.arrivalCode}
                   testID="detail-kode-kedatangan-value">
@@ -164,61 +161,38 @@ export function DetailReservasiScreen({
                 </Text>
                 {meja ? (
                   <Text style={styles.arrivalTable}>
-                    Meja dialokasikan: {meja.kodeMeja} ({meja.area} · kapasitas{' '}
-                    {meja.kapasitas} tamu)
+                    Meja {meja.kodeMeja} · {meja.area} ({meja.kapasitas} tamu)
                   </Text>
                 ) : null}
               </View>
             ) : reservasi.status === 'KUNJUNGAN_TERCATAT' ? (
               <View style={styles.checkedInCard}>
                 <Text style={styles.checkedInTitle}>
-                  Kunjungan Anda Sudah Tercatat
-                </Text>
-                <Text style={styles.checkedInDesc}>
-                  Kode kedatangan {reservasi.kodeReservasi} telah digunakan saat
-                  check-in
-                  {meja ? ` di meja ${meja.kodeMeja}` : ''}.
+                  Check-in Tercatat · {reservasi.kodeReservasi}
                 </Text>
               </View>
             ) : reservasi.status === 'MENUNGGU' ? (
               <View style={styles.waitingCard} testID="detail-menunggu-info">
                 <Text style={styles.waitingText}>
-                  Menunggu konfirmasi restoran. Kode kedatangan akan muncul di
-                  sini setelah pengajuan berstatus Dikonfirmasi.
+                  Kode kedatangan muncul setelah dikonfirmasi restoran.
                 </Text>
               </View>
             ) : reservasi.status === 'DITOLAK' ? (
               <View style={styles.rejectedCard}>
-                <Text style={styles.rejectedTitle}>Pengajuan Ditolak</Text>
                 <Text style={styles.rejectedReason}>
-                  {reservasi.alasanPenolakan ??
-                    'Restoran tidak dapat menerima pengajuan pada slot ini.'}
+                  {reservasi.alasanPenolakan ?? 'Pengajuan ditolak restoran.'}
                 </Text>
               </View>
             ) : (
               <View style={styles.expiredCard}>
                 <Text style={styles.expiredText}>
-                  Reservasi ini berstatus Kedaluwarsa karena melewati batas
-                  waktu konfirmasi atau jam mulai slot.
+                  Melewati batas konfirmasi atau jam mulai slot.
                 </Text>
               </View>
             )}
-          </View>
 
-          <View style={styles.card}>
-            <Text style={styles.sectionTitle}>Informasi Restoran & Jadwal</Text>
-            <View style={styles.row}>
-              <Text style={styles.label}>Restoran</Text>
-              <Text style={styles.value}>{restoran?.nama ?? '-'}</Text>
-            </View>
-            <View style={styles.row}>
-              <Text style={styles.label}>Alamat</Text>
-              <Text style={styles.value}>
-                {restoran
-                  ? `${restoran.alamat}, Kec. ${restoran.kecamatan}, ${restoran.kota}`
-                  : '-'}
-              </Text>
-            </View>
+            <View style={styles.ticketDivider} />
+
             <View style={styles.row}>
               <Text style={styles.label}>Tanggal</Text>
               <Text style={styles.value}>
@@ -226,28 +200,38 @@ export function DetailReservasiScreen({
               </Text>
             </View>
             <View style={styles.row}>
-              <Text style={styles.label}>Slot Waktu</Text>
+              <Text style={styles.label}>Waktu</Text>
               <Text style={styles.value}>
                 {slot ? formatJamSlotWib(slot.jamMulai, slot.jamSelesai) : '-'}
               </Text>
             </View>
             <View style={styles.row}>
-              <Text style={styles.label}>Jumlah Tamu</Text>
+              <Text style={styles.label}>Tamu</Text>
               <Text style={styles.value}>{reservasi.jumlahTamu} orang</Text>
             </View>
             <View style={styles.row}>
-              <Text style={styles.label}>Catatan</Text>
+              <Text style={styles.label}>Alamat</Text>
               <Text style={styles.value}>
-                {reservasi.catatan ? reservasi.catatan : 'Tidak ada catatan'}
+                {restoran
+                  ? `${restoran.alamat}, ${restoran.kecamatan}`
+                  : '-'}
               </Text>
             </View>
+            {reservasi.catatan ? (
+              <View style={[styles.row, styles.lastRow]}>
+                <Text style={styles.label}>Catatan</Text>
+                <Text style={styles.value}>{reservasi.catatan}</Text>
+              </View>
+            ) : null}
           </View>
 
-          <TouchableOpacity
-            style={styles.refreshFullBtn}
-            onPress={handleSegarkanStatus}>
-            <Text style={styles.refreshFullBtnText}>Segarkan Status</Text>
-          </TouchableOpacity>
+          {onViewAllRiwayat ? (
+            <TouchableOpacity
+              style={styles.secondaryBtn}
+              onPress={onViewAllRiwayat}>
+              <Text style={styles.secondaryBtnText}>Lihat Semua Riwayat</Text>
+            </TouchableOpacity>
+          ) : null}
         </ScrollView>
       )}
     </View>
@@ -257,42 +241,41 @@ export function DetailReservasiScreen({
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#F7F4EF',
+    backgroundColor: COLORS.bgCanvas,
   },
   topBar: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    backgroundColor: '#FFFFFF',
+    backgroundColor: COLORS.surface,
     paddingHorizontal: 14,
-    paddingVertical: 12,
+    paddingVertical: 10,
     borderBottomWidth: 1,
-    borderBottomColor: '#E7E5E4',
+    borderBottomColor: COLORS.borderLight,
   },
-  backBtn: {
-    paddingVertical: 4,
-    paddingRight: 8,
-  },
-  backText: {
-    fontSize: 14,
-    fontWeight: '700',
-    color: '#9A3412',
+  iconCircleBtn: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: COLORS.surfaceSoft,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   topBarTitle: {
-    fontSize: 16,
-    fontWeight: '700',
-    color: '#1C1917',
+    fontSize: 15,
+    fontWeight: '800',
+    color: COLORS.textPrimary,
     flex: 1,
     textAlign: 'center',
   },
   refreshBtn: {
-    paddingVertical: 4,
-    paddingLeft: 8,
+    paddingHorizontal: 8,
+    paddingVertical: 6,
   },
   refreshText: {
-    fontSize: 13,
-    fontWeight: '600',
-    color: '#9A3412',
+    fontSize: 12,
+    fontWeight: '700',
+    color: COLORS.primary,
   },
   placeholderRight: {
     width: 56,
@@ -302,150 +285,135 @@ const styles = StyleSheet.create({
   },
   scrollContent: {
     padding: 16,
-    paddingBottom: 32,
+    paddingBottom: 28,
   },
-  card: {
-    backgroundColor: '#FFFFFF',
-    borderRadius: 16,
-    padding: 16,
+  ticketCard: {
+    backgroundColor: COLORS.surface,
+    borderRadius: 20,
     borderWidth: 1,
-    borderColor: '#E7E5E4',
+    borderColor: COLORS.borderLight,
+    padding: 16,
     marginBottom: 14,
+    ...SHADOW_SM,
   },
   statusRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: 12,
+    gap: 8,
+    marginBottom: 14,
   },
-  statusHeading: {
-    fontSize: 15,
-    fontWeight: '700',
-    color: '#1C1917',
+  restoTitle: {
+    flex: 1,
+    fontSize: 17,
+    fontWeight: '800',
+    color: COLORS.textPrimary,
   },
   arrivalCard: {
-    backgroundColor: '#ECFDF5',
-    borderWidth: 1.5,
-    borderColor: '#22C55E',
-    borderRadius: 12,
-    padding: 14,
+    backgroundColor: COLORS.successBg,
+    borderWidth: 1,
+    borderColor: COLORS.successBorder,
+    borderRadius: 14,
+    padding: 16,
     alignItems: 'center',
   },
   arrivalTitle: {
-    fontSize: 12,
-    fontWeight: '700',
-    color: '#166534',
+    fontSize: 11,
+    fontWeight: '800',
+    color: COLORS.successText,
+    letterSpacing: 1,
   },
   arrivalCode: {
     fontSize: 28,
     fontWeight: '900',
-    color: '#14532D',
-    letterSpacing: 2,
-    marginTop: 6,
+    color: COLORS.successText,
+    letterSpacing: 2.5,
+    marginTop: 4,
   },
   arrivalTable: {
     fontSize: 12,
     fontWeight: '600',
-    color: '#15803D',
-    marginTop: 6,
-    textAlign: 'center',
+    color: COLORS.successText,
+    marginTop: 4,
   },
   checkedInCard: {
-    backgroundColor: '#EFF6FF',
-    borderWidth: 1,
-    borderColor: '#93C5FD',
+    backgroundColor: COLORS.infoBg,
     borderRadius: 12,
     padding: 12,
   },
   checkedInTitle: {
     fontSize: 13,
     fontWeight: '700',
-    color: '#1E40AF',
-  },
-  checkedInDesc: {
-    fontSize: 13,
-    color: '#1E3A8A',
-    marginTop: 4,
-    lineHeight: 18,
+    color: COLORS.infoText,
   },
   waitingCard: {
-    backgroundColor: '#FFFBEB',
-    borderWidth: 1,
-    borderColor: '#FDE68A',
+    backgroundColor: COLORS.warningBg,
     borderRadius: 12,
     padding: 12,
   },
   waitingText: {
     fontSize: 13,
-    color: '#92400E',
-    lineHeight: 18,
+    color: COLORS.warningText,
+    fontWeight: '500',
   },
   rejectedCard: {
-    backgroundColor: '#FEF2F2',
-    borderWidth: 1,
-    borderColor: '#FCA5A5',
+    backgroundColor: COLORS.errorBg,
     borderRadius: 12,
     padding: 12,
   },
-  rejectedTitle: {
-    fontSize: 13,
-    fontWeight: '700',
-    color: '#991B1B',
-  },
   rejectedReason: {
     fontSize: 13,
-    color: '#7F1D1D',
-    marginTop: 4,
-    lineHeight: 18,
+    color: COLORS.errorText,
   },
   expiredCard: {
-    backgroundColor: '#F3F4F6',
-    borderWidth: 1,
-    borderColor: '#D1D5DB',
+    backgroundColor: COLORS.surfaceMuted,
     borderRadius: 12,
     padding: 12,
   },
   expiredText: {
     fontSize: 13,
-    color: '#4B5563',
-    lineHeight: 18,
+    color: COLORS.textSecondary,
   },
-  sectionTitle: {
-    fontSize: 15,
-    fontWeight: '800',
-    color: '#1C1917',
-    marginBottom: 12,
+  ticketDivider: {
+    borderBottomWidth: 1,
+    borderBottomColor: COLORS.border,
+    borderStyle: 'dashed',
+    marginVertical: 16,
   },
   row: {
     flexDirection: 'row',
-    paddingVertical: 7,
+    paddingVertical: 8,
     borderBottomWidth: 1,
-    borderBottomColor: '#F5F5F4',
+    borderBottomColor: COLORS.borderLight,
     gap: 10,
   },
+  lastRow: {
+    borderBottomWidth: 0,
+    paddingBottom: 0,
+  },
   label: {
-    width: 94,
-    fontSize: 13,
-    fontWeight: '600',
-    color: '#78716C',
+    width: 72,
+    fontSize: 12,
+    fontWeight: '700',
+    color: COLORS.textMuted,
   },
   value: {
     flex: 1,
     fontSize: 13,
     fontWeight: '600',
-    color: '#1C1917',
+    color: COLORS.textPrimary,
   },
-  refreshFullBtn: {
-    backgroundColor: '#FFFFFF',
+  secondaryBtn: {
+    backgroundColor: COLORS.surface,
     borderWidth: 1,
-    borderColor: '#9A3412',
-    borderRadius: 12,
-    paddingVertical: 12,
+    borderColor: COLORS.border,
+    borderRadius: 14,
+    paddingVertical: 13,
     alignItems: 'center',
   },
-  refreshFullBtnText: {
-    color: '#9A3412',
+  secondaryBtnText: {
     fontSize: 14,
     fontWeight: '700',
+    color: COLORS.primary,
   },
 });

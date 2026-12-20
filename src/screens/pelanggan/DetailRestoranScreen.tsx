@@ -7,6 +7,7 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
+import { ChevronLeftIcon } from '../../components/Icons';
 import {
   EmptyState,
   FeedbackBanner,
@@ -14,6 +15,7 @@ import {
 } from '../../components/StateViews';
 import { useDineSpot } from '../../context/DineSpotContext';
 import { ItemMenu } from '../../data/models';
+import { COLORS, SHADOW_SM } from '../../theme/tokens';
 import { extractErrorMessage, formatRupiah } from '../../utils/formatters';
 
 interface DetailRestoranScreenProps {
@@ -70,7 +72,7 @@ export function DetailRestoranScreen({
   if (isLoading) {
     return (
       <View style={styles.container}>
-        <LoadingState message="Memuat detail restoran..." />
+        <LoadingState message="Memuat detail..." />
       </View>
     );
   }
@@ -79,16 +81,16 @@ export function DetailRestoranScreen({
     return (
       <View style={styles.container}>
         <View style={styles.topBar}>
-          <TouchableOpacity onPress={onBack} style={styles.backBtn}>
-            <Text style={styles.backText}>← Kembali</Text>
+          <TouchableOpacity onPress={onBack} style={styles.iconCircleBtn}>
+            <ChevronLeftIcon color={COLORS.textPrimary} />
           </TouchableOpacity>
+          <Text style={styles.topBarTitle}>Detail Restoran</Text>
+          <View style={styles.headerSpacer} />
         </View>
         <EmptyState
           title="Restoran tidak ditemukan"
-          description={
-            errorMsg ?? 'Data restoran tidak tersedia atau sudah dihapus.'
-          }
-          actionLabel="Kembali ke Jelajah"
+          description={errorMsg ?? undefined}
+          actionLabel="Kembali"
           onAction={onBack}
         />
       </View>
@@ -109,12 +111,11 @@ export function DetailRestoranScreen({
       style={[styles.menuCard, !item.tersedia && styles.menuCardUnavailable]}>
       <View style={styles.menuTopRow}>
         <View style={styles.menuNameWrap}>
-          <Text style={styles.menuName}>{item.nama}</Text>
-          <View style={styles.menuTagRow}>
-            <Text style={styles.menuCategory}>{item.kategori}</Text>
+          <View style={styles.menuTitleLine}>
+            <Text style={styles.menuName}>{item.nama}</Text>
             {item.rekomendasi ? (
               <View style={styles.recBadge}>
-                <Text style={styles.recBadgeText}>Rekomendasi</Text>
+                <Text style={styles.recBadgeText}>Favorit</Text>
               </View>
             ) : null}
             {!item.tersedia ? (
@@ -123,21 +124,26 @@ export function DetailRestoranScreen({
               </View>
             ) : null}
           </View>
+          <Text style={styles.menuDesc} numberOfLines={2}>
+            {item.deskripsi}
+          </Text>
         </View>
         <Text style={styles.menuPrice}>{formatRupiah(item.harga)}</Text>
       </View>
-      <Text style={styles.menuDesc}>{item.deskripsi}</Text>
     </View>
   );
 
   return (
     <View style={styles.container}>
       <View style={styles.topBar}>
-        <TouchableOpacity onPress={onBack} style={styles.backBtn}>
-          <Text style={styles.backText}>← Kembali</Text>
+        <TouchableOpacity
+          testID="detail-resto-back-btn"
+          onPress={onBack}
+          style={styles.iconCircleBtn}>
+          <ChevronLeftIcon color={COLORS.textPrimary} />
         </TouchableOpacity>
         <Text style={styles.topBarTitle} numberOfLines={1}>
-          Detail Restoran
+          {restoran.nama}
         </Text>
         <TouchableOpacity onPress={handleRefresh} style={styles.refreshBtn}>
           <Text style={styles.refreshText}>Segarkan</Text>
@@ -153,42 +159,39 @@ export function DetailRestoranScreen({
           <Image source={{ uri: restoran.fotoUrl }} style={styles.coverImage} />
         ) : (
           <View style={styles.coverPlaceholder}>
-            <Text style={styles.coverInitial}>{inisial}</Text>
-            <Text style={styles.coverCategory}>{restoran.kategori}</Text>
+            <View style={styles.coverOrb} />
+            <View style={styles.coverHeaderRow}>
+              <Text style={styles.coverCategory}>{restoran.kategori}</Text>
+              <View style={styles.ratingBox}>
+                <Text style={styles.ratingText}>
+                  ★ {restoran.rating.toFixed(1)} ({restoran.totalUlasan})
+                </Text>
+              </View>
+            </View>
+            <View style={styles.coverBottom}>
+              <Text style={styles.coverInitial}>{inisial}</Text>
+            </View>
           </View>
         )}
 
         <View style={styles.infoCard}>
-          <View style={styles.titleRow}>
-            <Text style={styles.restoName}>{restoran.nama}</Text>
-            <View style={styles.ratingBox}>
-              <Text style={styles.ratingText}>
-                ★ {restoran.rating.toFixed(1)} ({restoran.totalUlasan})
-              </Text>
-            </View>
-          </View>
-
-          <Text style={styles.restoCategory}>{restoran.kategori}</Text>
+          <Text style={styles.restoName}>{restoran.nama}</Text>
           <Text style={styles.restoDesc}>{restoran.deskripsi}</Text>
 
           <View style={styles.metaList}>
             <View style={styles.metaRow}>
               <Text style={styles.metaLabel}>Alamat</Text>
               <Text style={styles.metaValue}>
-                {restoran.alamat}, Kec. {restoran.kecamatan}, {restoran.kota}
+                {restoran.alamat}, {restoran.kecamatan}, {restoran.kota}
               </Text>
             </View>
             <View style={styles.metaRow}>
               <Text style={styles.metaLabel}>Jam Buka</Text>
               <Text style={styles.metaValue}>
-                {restoran.jamBuka} - {restoran.jamTutup} WIB
+                {restoran.jamBuka} – {restoran.jamTutup} WIB
               </Text>
             </View>
-            <View style={styles.metaRow}>
-              <Text style={styles.metaLabel}>Kisaran</Text>
-              <Text style={styles.metaValue}>{restoran.kisaranHarga}</Text>
-            </View>
-            <View style={styles.metaRow}>
+            <View style={[styles.metaRow, styles.metaRowLast]}>
               <Text style={styles.metaLabel}>Telepon</Text>
               <Text style={styles.metaValue}>{restoran.telepon}</Text>
             </View>
@@ -197,27 +200,42 @@ export function DetailRestoranScreen({
 
         <View style={styles.menuSectionHeader}>
           <Text style={styles.sectionTitle}>Daftar Menu ({daftarMenu.length})</Text>
-          <TouchableOpacity
-            style={[
-              styles.filterToggle,
-              hanyaTersedia && styles.filterToggleActive,
-            ]}
-            onPress={() => setHanyaTersedia(prev => !prev)}>
-            <Text
+          <View style={styles.menuFilterTrack}>
+            <TouchableOpacity
               style={[
-                styles.filterToggleText,
-                hanyaTersedia && styles.filterToggleTextActive,
-              ]}>
-              {hanyaTersedia ? 'Hanya Tersedia ✓' : 'Semua Menu'}
-            </Text>
-          </TouchableOpacity>
+                styles.menuFilterBtn,
+                !hanyaTersedia && styles.menuFilterBtnActive,
+              ]}
+              onPress={() => setHanyaTersedia(false)}>
+              <Text
+                style={[
+                  styles.menuFilterText,
+                  !hanyaTersedia && styles.menuFilterTextActive,
+                ]}>
+                Semua
+              </Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              style={[
+                styles.menuFilterBtn,
+                hanyaTersedia && styles.menuFilterBtnActive,
+              ]}
+              onPress={() => setHanyaTersedia(true)}>
+              <Text
+                style={[
+                  styles.menuFilterText,
+                  hanyaTersedia && styles.menuFilterTextActive,
+                ]}>
+                Tersedia
+              </Text>
+            </TouchableOpacity>
+          </View>
         </View>
 
         {daftarMenu.length === 0 ? (
           <EmptyState
-            title="Belum ada menu ditampilkan"
-            description="Tidak ada item menu yang tersedia untuk filter saat ini."
-            actionLabel={hanyaTersedia ? 'Tampilkan Semua Menu' : undefined}
+            title="Menu tidak tersedia"
+            actionLabel={hanyaTersedia ? 'Tampilkan Semua' : undefined}
             onAction={hanyaTersedia ? () => setHanyaTersedia(false) : undefined}
           />
         ) : (
@@ -226,11 +244,15 @@ export function DetailRestoranScreen({
       </ScrollView>
 
       <View style={styles.footerBar}>
+        <View style={styles.footerPriceInfo}>
+          <Text style={styles.footerPriceLabel}>Kisaran</Text>
+          <Text style={styles.footerPriceValue}>{restoran.kisaranHarga}</Text>
+        </View>
         <TouchableOpacity
           testID="detail-ajukan-reservasi-btn"
           style={styles.ctaBtn}
           onPress={() => onAjukanReservasi(restoran.id)}>
-          <Text style={styles.ctaText}>Ajukan Reservasi Meja</Text>
+          <Text style={styles.ctaText}>Reservasi Meja</Text>
         </TouchableOpacity>
       </View>
     </View>
@@ -240,42 +262,45 @@ export function DetailRestoranScreen({
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#F7F4EF',
+    backgroundColor: COLORS.bgCanvas,
   },
   topBar: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    backgroundColor: '#FFFFFF',
+    backgroundColor: COLORS.surface,
     paddingHorizontal: 14,
-    paddingVertical: 12,
+    paddingVertical: 10,
     borderBottomWidth: 1,
-    borderBottomColor: '#E7E5E4',
+    borderBottomColor: COLORS.borderLight,
   },
-  backBtn: {
-    paddingVertical: 4,
-    paddingRight: 8,
-  },
-  backText: {
-    fontSize: 14,
-    fontWeight: '700',
-    color: '#9A3412',
+  iconCircleBtn: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: COLORS.surfaceSoft,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   topBarTitle: {
-    fontSize: 16,
-    fontWeight: '700',
-    color: '#1C1917',
+    fontSize: 15,
+    fontWeight: '800',
+    color: COLORS.textPrimary,
     flex: 1,
     textAlign: 'center',
+    marginHorizontal: 8,
+  },
+  headerSpacer: {
+    width: 56,
   },
   refreshBtn: {
-    paddingVertical: 4,
-    paddingLeft: 8,
+    paddingHorizontal: 8,
+    paddingVertical: 6,
   },
   refreshText: {
-    fontSize: 13,
-    fontWeight: '600',
-    color: '#9A3412',
+    fontSize: 12,
+    fontWeight: '700',
+    color: COLORS.primary,
   },
   scroll: {
     flex: 1,
@@ -286,215 +311,246 @@ const styles = StyleSheet.create({
   },
   coverImage: {
     width: '100%',
-    height: 180,
-    borderRadius: 16,
+    height: 172,
+    borderRadius: 20,
     marginBottom: 14,
   },
   coverPlaceholder: {
-    height: 150,
-    borderRadius: 16,
-    backgroundColor: '#7C2D12',
-    padding: 18,
+    height: 138,
+    borderRadius: 20,
+    backgroundColor: COLORS.primaryDark,
+    padding: 16,
     justifyContent: 'space-between',
     marginBottom: 14,
+    overflow: 'hidden',
   },
-  coverInitial: {
-    fontSize: 38,
-    fontWeight: '800',
-    color: '#FFEDD5',
+  coverOrb: {
+    position: 'absolute',
+    width: 150,
+    height: 150,
+    borderRadius: 75,
+    backgroundColor: 'rgba(254, 215, 170, 0.14)',
+    right: -35,
+    bottom: -45,
+  },
+  coverHeaderRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
   },
   coverCategory: {
-    alignSelf: 'flex-start',
     backgroundColor: 'rgba(255,255,255,0.2)',
     color: '#FFFFFF',
-    fontSize: 12,
+    fontSize: 11,
     fontWeight: '700',
-    paddingHorizontal: 12,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 999,
+    overflow: 'hidden',
+  },
+  ratingBox: {
+    backgroundColor: 'rgba(255, 255, 255, 0.95)',
+    paddingHorizontal: 10,
     paddingVertical: 4,
     borderRadius: 999,
   },
-  infoCard: {
-    backgroundColor: '#FFFFFF',
-    borderRadius: 16,
-    padding: 16,
-    borderWidth: 1,
-    borderColor: '#E7E5E4',
-    marginBottom: 18,
-  },
-  titleRow: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'flex-start',
-    gap: 8,
-  },
-  restoName: {
-    flex: 1,
-    fontSize: 20,
-    fontWeight: '800',
-    color: '#1C1917',
-  },
-  ratingBox: {
-    backgroundColor: '#FEF3C7',
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-    borderRadius: 8,
-  },
   ratingText: {
     fontSize: 12,
-    fontWeight: '700',
-    color: '#92400E',
+    fontWeight: '800',
+    color: COLORS.warningText,
   },
-  restoCategory: {
-    fontSize: 13,
-    fontWeight: '700',
-    color: '#9A3412',
-    marginTop: 4,
+  coverBottom: {
+    flexDirection: 'row',
+    alignItems: 'flex-end',
+  },
+  coverInitial: {
+    fontSize: 34,
+    fontWeight: '900',
+    color: '#FFEDD5',
+  },
+  infoCard: {
+    backgroundColor: COLORS.surface,
+    borderRadius: 20,
+    borderWidth: 1,
+    borderColor: COLORS.borderLight,
+    padding: 16,
+    marginBottom: 18,
+    ...SHADOW_SM,
+  },
+  restoName: {
+    fontSize: 20,
+    fontWeight: '900',
+    color: COLORS.textPrimary,
   },
   restoDesc: {
-    fontSize: 14,
-    color: '#44403C',
-    lineHeight: 20,
-    marginTop: 8,
+    fontSize: 13,
+    color: COLORS.textSecondary,
+    lineHeight: 19,
+    marginTop: 6,
   },
   metaList: {
-    marginTop: 14,
-    paddingTop: 12,
+    marginTop: 12,
+    paddingTop: 10,
     borderTopWidth: 1,
-    borderTopColor: '#F5F5F4',
-    gap: 8,
+    borderTopColor: COLORS.borderLight,
   },
   metaRow: {
     flexDirection: 'row',
+    paddingVertical: 6,
+    borderBottomWidth: 1,
+    borderBottomColor: COLORS.borderLight,
     gap: 10,
   },
+  metaRowLast: {
+    borderBottomWidth: 0,
+    paddingBottom: 0,
+  },
   metaLabel: {
-    width: 78,
-    fontSize: 13,
+    width: 70,
+    fontSize: 12,
     fontWeight: '700',
-    color: '#78716C',
+    color: COLORS.textMuted,
   },
   metaValue: {
     flex: 1,
     fontSize: 13,
-    color: '#1C1917',
-    fontWeight: '500',
+    color: COLORS.textPrimary,
+    fontWeight: '600',
   },
   menuSectionHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    marginBottom: 10,
+    marginBottom: 12,
   },
   sectionTitle: {
-    fontSize: 17,
+    fontSize: 16,
     fontWeight: '800',
-    color: '#1C1917',
+    color: COLORS.textPrimary,
   },
-  filterToggle: {
-    borderWidth: 1,
-    borderColor: '#D6D3D1',
+  menuFilterTrack: {
+    flexDirection: 'row',
+    backgroundColor: COLORS.surfaceMuted,
     borderRadius: 999,
+    padding: 3,
+  },
+  menuFilterBtn: {
     paddingHorizontal: 12,
     paddingVertical: 5,
-    backgroundColor: '#FFFFFF',
+    borderRadius: 999,
   },
-  filterToggleActive: {
-    backgroundColor: '#9A3412',
-    borderColor: '#9A3412',
+  menuFilterBtnActive: {
+    backgroundColor: COLORS.surface,
   },
-  filterToggleText: {
-    fontSize: 12,
+  menuFilterText: {
+    fontSize: 11,
     fontWeight: '600',
-    color: '#44403C',
+    color: COLORS.textSecondary,
   },
-  filterToggleTextActive: {
-    color: '#FFFFFF',
+  menuFilterTextActive: {
+    color: COLORS.primary,
+    fontWeight: '700',
   },
   menuCard: {
-    backgroundColor: '#FFFFFF',
-    borderRadius: 12,
-    padding: 14,
+    backgroundColor: COLORS.surface,
+    borderRadius: 16,
     borderWidth: 1,
-    borderColor: '#E7E5E4',
+    borderColor: COLORS.borderLight,
+    padding: 14,
     marginBottom: 10,
+    ...SHADOW_SM,
   },
   menuCardUnavailable: {
-    opacity: 0.65,
+    opacity: 0.58,
   },
   menuTopRow: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'flex-start',
-    gap: 10,
+    gap: 12,
   },
   menuNameWrap: {
     flex: 1,
   },
-  menuName: {
-    fontSize: 15,
-    fontWeight: '700',
-    color: '#1C1917',
-  },
-  menuTagRow: {
+  menuTitleLine: {
     flexDirection: 'row',
     flexWrap: 'wrap',
     alignItems: 'center',
     gap: 6,
-    marginTop: 4,
   },
-  menuCategory: {
-    fontSize: 12,
-    color: '#78716C',
-    fontWeight: '600',
+  menuName: {
+    fontSize: 15,
+    fontWeight: '700',
+    color: COLORS.textPrimary,
   },
   recBadge: {
-    backgroundColor: '#FFEDD5',
+    backgroundColor: COLORS.primaryLight,
     paddingHorizontal: 7,
     paddingVertical: 2,
     borderRadius: 6,
   },
   recBadgeText: {
-    fontSize: 11,
+    fontSize: 10,
     fontWeight: '700',
-    color: '#9A3412',
+    color: COLORS.primary,
   },
   soldOutBadge: {
-    backgroundColor: '#FEE2E2',
+    backgroundColor: COLORS.errorBg,
     paddingHorizontal: 7,
     paddingVertical: 2,
     borderRadius: 6,
   },
   soldOutText: {
-    fontSize: 11,
+    fontSize: 10,
     fontWeight: '700',
-    color: '#991B1B',
+    color: COLORS.errorText,
   },
   menuPrice: {
     fontSize: 14,
     fontWeight: '800',
-    color: '#9A3412',
+    color: COLORS.primary,
   },
   menuDesc: {
-    fontSize: 13,
-    color: '#57534E',
-    marginTop: 6,
-    lineHeight: 18,
+    fontSize: 12,
+    color: COLORS.textSecondary,
+    marginTop: 4,
+    lineHeight: 17,
   },
   footerBar: {
-    backgroundColor: '#FFFFFF',
-    padding: 14,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    backgroundColor: COLORS.surface,
+    paddingHorizontal: 16,
+    paddingVertical: 12,
     borderTopWidth: 1,
-    borderTopColor: '#E7E5E4',
+    borderTopColor: COLORS.borderLight,
+    gap: 14,
+  },
+  footerPriceInfo: {
+    flex: 1,
+  },
+  footerPriceLabel: {
+    fontSize: 11,
+    fontWeight: '600',
+    color: COLORS.textMuted,
+  },
+  footerPriceValue: {
+    fontSize: 13,
+    fontWeight: '800',
+    color: COLORS.textPrimary,
+    marginTop: 1,
   },
   ctaBtn: {
-    backgroundColor: '#9A3412',
-    borderRadius: 12,
-    paddingVertical: 14,
+    backgroundColor: COLORS.primary,
+    borderRadius: 14,
+    paddingHorizontal: 22,
+    paddingVertical: 13,
     alignItems: 'center',
   },
   ctaText: {
     color: '#FFFFFF',
-    fontSize: 15,
+    fontSize: 14,
     fontWeight: '800',
   },
 });
