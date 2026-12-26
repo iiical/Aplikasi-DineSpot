@@ -66,6 +66,11 @@ yarn-error.log
 # testing
 /coverage
 
+# Environment secrets
+.env
+.env.local
+src/config/generatedEnv.ts
+
 # Yarn
 .yarn/*
 !.yarn/patches

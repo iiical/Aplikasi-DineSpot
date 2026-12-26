@@ -7,14 +7,19 @@
     "ios": "react-native run-ios",
     "ios:clear-prebuild-caches": "rm -rf $HOME/Library/Caches/ReactNative",
     "lint": "eslint .",
+    "postinstall": "node scripts/generate-supabase-env.js",
     "start": "react-native start",
+    "supabase:env": "node scripts/generate-supabase-env.js",
     "test": "jest"
   },
   "dependencies": {
+    "@react-native-async-storage/async-storage": "^3.2.1",
+    "@react-native/new-app-screen": "0.89.0",
+    "@supabase/supabase-js": "^2.121.0",
     "react": "19.3.0",
     "react-native": "0.89.0",
-    "@react-native/new-app-screen": "0.89.0",
-    "react-native-safe-area-context": "^5.5.2"
+    "react-native-safe-area-context": "^5.5.2",
+    "react-native-url-polyfill": "^4.0.0"
   },
   "devDependencies": {
     "@babel/core": "^7.25.2",

@@ -3,6 +3,7 @@ import {
   AkunPublik,
   Alokasi,
   CatatKunjunganInput,
+  DaftarMitraInput,
   DaftarPelangganInput,
   DineSpotSnapshot,
   FilterRestoran,
@@ -19,8 +20,11 @@ import {
   StatusSlot,
   TableCounts,
   TambahMejaInput,
+  TambahMenuInput,
   TambahSlotInput,
   UbahMejaInput,
+  UbahMenuInput,
+  UbahRestoranInput,
 } from './models';
 
 export type SnapshotListener = (snapshot: DineSpotSnapshot) => void;
@@ -52,6 +56,7 @@ export interface DineSpotRepository {
   // F01: Autentikasi & Pindah Mode
   login(email: string, password: string): Promise<SesiAktif>;
   daftarPelanggan(input: DaftarPelangganInput): Promise<SesiAktif>;
+  daftarMitra(input: DaftarMitraInput): Promise<SesiAktif>;
   logout(): Promise<void>;
   pindahMode(modeTujuan: PeranAkun): Promise<SesiAktif>;
   getAkunPublikById(akunId: string): AkunPublik | null;
@@ -59,7 +64,14 @@ export interface DineSpotRepository {
   // Direktori Restoran, Menu, Meja & Slot
   getDaftarRestoran(filter?: FilterRestoran): Restoran[];
   getRestoranById(restoranId: string): Restoran | null;
+  ubahProfilRestoran(
+    restoranId: string,
+    input: UbahRestoranInput,
+  ): Promise<Restoran>;
   getMenuByRestoran(restoranId: string, hanyaTersedia?: boolean): ItemMenu[];
+  tambahMenu(input: TambahMenuInput): Promise<ItemMenu>;
+  ubahMenu(menuId: string, input: UbahMenuInput): Promise<ItemMenu>;
+  ubahStatusMenu(menuId: string, tersedia: boolean): Promise<ItemMenu>;
   getMejaByRestoran(restoranId: string, hanyaAktif?: boolean): Meja[];
   tambahMeja(input: TambahMejaInput): Promise<Meja>;
   ubahMeja(mejaId: string, input: UbahMejaInput): Promise<Meja>;

@@ -20,6 +20,7 @@ import {
   extractErrorMessage,
   formatJamSlotWib,
   formatTanggalPendekWib,
+  formatWaktuWib,
   getStatusReservasiMeta,
 } from '../../utils/formatters';
 
@@ -80,6 +81,7 @@ export function RiwayatReservasiScreen({
     setErrorMsg(null);
     setInfoMsg(null);
     try {
+      await repo.hydrateFromAdapter();
       const hasil = await repo.prosesKedaluwarsa();
       if (hasil.jumlahKedaluwarsa > 0) {
         setInfoMsg(
@@ -149,6 +151,10 @@ export function RiwayatReservasiScreen({
               <Text style={styles.arrivalLabel}>Kode Kedatangan</Text>
               <Text style={styles.arrivalCode}>{item.kodeReservasi}</Text>
             </View>
+          ) : item.status === 'MENUNGGU' ? (
+            <Text style={styles.waitingHint}>
+              Batas konfirmasi: {formatWaktuWib(item.batasKonfirmasiPada)}
+            </Text>
           ) : item.status === 'DITOLAK' && item.alasanPenolakan ? (
             <Text style={styles.rejectReason} numberOfLines={2}>
               {item.alasanPenolakan}
@@ -191,7 +197,7 @@ export function RiwayatReservasiScreen({
             { key: 'SEMUA', label: 'Semua' },
             { key: 'MENUNGGU', label: 'Menunggu' },
             { key: 'DIKONFIRMASI', label: 'Dikonfirmasi' },
-            { key: 'SELESAI_LAINNYA', label: 'Selesai' },
+            { key: 'SELESAI_LAINNYA', label: 'Arsip' },
           ] as const
         ).map(opt => {
           const active = statusFilter === opt.key;
@@ -369,5 +375,11 @@ const styles = StyleSheet.create({
     paddingHorizontal: 10,
     paddingVertical: 6,
     borderRadius: 8,
+  },
+  waitingHint: {
+    marginTop: 8,
+    fontSize: 12,
+    color: COLORS.warningText,
+    fontWeight: '600',
   },
 });

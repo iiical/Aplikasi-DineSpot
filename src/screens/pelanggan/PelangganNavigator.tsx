@@ -58,8 +58,20 @@ export function PelangganNavigator({
   const [loginModalVisible, setLoginModalVisible] = useState(false);
 
   const transitionKindRef = useRef<TransitionKind>('tab');
+  const prevAkunIdRef = useRef<string | undefined>(sesi?.akunId);
   const fadeAnim = useRef(new Animated.Value(1)).current;
   const slideAnim = useRef(new Animated.Value(0)).current;
+
+  useEffect(() => {
+    const currentAkunId = sesi?.akunId;
+    if (prevAkunIdRef.current !== currentAkunId) {
+      prevAkunIdRef.current = currentAkunId;
+      if (currentAkunId) {
+        transitionKindRef.current = 'tab';
+        setStack([{ name: 'jelajah' }]);
+      }
+    }
+  }, [sesi?.akunId]);
 
   const currentRoute = stack[stack.length - 1];
   const routeKey = JSON.stringify(currentRoute);

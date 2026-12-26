@@ -1,23 +1,7 @@
 import { DineSpotError } from '../../core/errors';
-import { formatWibDate } from '../../core/time';
-import { extractErrorMessage, formatTanggalPendekWib } from '../../utils/formatters';
+import { extractErrorMessage, formatWaktuWib } from '../../utils/formatters';
 
-function pad2(v: number): string {
-  return v < 10 ? `0${v}` : `${v}`;
-}
-
-/**
- * Format timestamp ISO (UTC) ke tampilan WIB, mis. "Sab, 19 Des · 16:00 WIB".
- */
-export function formatWaktuWib(iso: string): string {
-  const ms = Date.parse(iso);
-  if (Number.isNaN(ms)) {
-    return '-';
-  }
-  const shifted = new Date(ms + 7 * 60 * 60 * 1000);
-  const jam = `${pad2(shifted.getUTCHours())}:${pad2(shifted.getUTCMinutes())}`;
-  return `${formatTanggalPendekWib(formatWibDate(new Date(ms)))} · ${jam} WIB`;
-}
+export { formatWaktuWib };
 
 /**
  * Memetakan error repository menjadi pesan untuk mitra.

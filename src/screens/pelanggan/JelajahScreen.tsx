@@ -19,16 +19,11 @@ import { useDineSpot } from '../../context/DineSpotContext';
 import { Restoran } from '../../data/models';
 import { COLORS, SHADOW_SM } from '../../theme/tokens';
 import { extractErrorMessage } from '../../utils/formatters';
+import { resolveRestoranImage } from '../../utils/mediaAssets';
 
 interface JelajahScreenProps {
   onSelectRestoran: (restoranId: string) => void;
 }
-
-const COVER_THEMES = [
-  { bg: '#6E2314', orb: 'rgba(254, 215, 170, 0.14)' },
-  { bg: '#8C2D19', orb: 'rgba(254, 243, 199, 0.14)' },
-  { bg: '#5C3A21', orb: 'rgba(253, 230, 138, 0.13)' },
-];
 
 export function JelajahScreen({
   onSelectRestoran,
@@ -40,6 +35,7 @@ export function JelajahScreen({
   const [kategori, setKategori] = useState<string>('');
   const [isLoading, setIsLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [failedImages, setFailedImages] = useState<Record<string, boolean>>({});
 
   const allRestoran = useMemo(() => {
     try {
@@ -87,6 +83,7 @@ export function JelajahScreen({
     setIsLoading(true);
     setErrorMsg(null);
     try {
+      await repo.hydrateFromAdapter();
       await repo.prosesKedaluwarsa();
     } catch (err) {
       setErrorMsg(extractErrorMessage(err));
@@ -95,14 +92,10 @@ export function JelajahScreen({
     }
   };
 
-  const renderCard = (item: Restoran, index: number) => {
-    const inisial = item.nama
-      .split(' ')
-      .slice(0, 2)
-      .map(part => part[0] ?? '')
-      .join('')
-      .toUpperCase();
-    const theme = COVER_THEMES[index % COVER_THEMES.length];
+  const renderCard = (item: Restoran) => {
+    const imgSource = failedImages[item.id]
+      ? resolveRestoranImage({ id: item.id, fotoUrl: null, kategori: item.kategori })
+      : resolveRestoranImage(item);
 
     return (
       <TouchableOpacity
@@ -111,41 +104,40 @@ export function JelajahScreen({
         style={styles.card}
         activeOpacity={0.9}
         onPress={() => onSelectRestoran(item.id)}>
-        {item.fotoUrl ? (
-          <Image source={{ uri: item.fotoUrl }} style={styles.cardImage} />
-        ) : (
-          <View style={[styles.cardCover, { backgroundColor: theme.bg }]}>
-            <View
-              style={[styles.coverOrbBig, { backgroundColor: theme.orb }]}
-            />
-            <View
-              style={[styles.coverOrbSmall, { backgroundColor: theme.orb }]}
-            />
-            <View style={styles.coverTopRow}>
-              <View style={styles.categoryPill}>
-                <Text style={styles.categoryPillText}>{item.kategori}</Text>
-              </View>
-              <View style={styles.ratingPill}>
-                <Text style={styles.ratingText}>
-                  ★ {item.rating.toFixed(1)}
-                </Text>
-              </View>
+        <View style={styles.mediaWrap}>
+          <Image
+            source={imgSource}
+            style={styles.cardImage}
+            resizeMode="cover"
+            onError={() =>
+              setFailedImages(prev => ({ ...prev, [item.id]: true }))
+            }
+          />
+          <View style={styles.mediaScrim} />
+          <View style={styles.coverTopRow}>
+            <View style={styles.categoryPill}>
+              <Text style={styles.categoryPillText}>{item.kategori}</Text>
             </View>
-            <Text style={styles.coverInitial}>{inisial}</Text>
+            <View style={styles.ratingPill}>
+              <Text style={styles.ratingText}>
+                ★ {item.rating.toFixed(1)}
+                {item.totalUlasan > 0 ? ` (${item.totalUlasan})` : ''}
+              </Text>
+            </View>
           </View>
-        )}
+        </View>
 
         <View style={styles.cardBody}>
           <Text style={styles.cardTitle} numberOfLines={1}>
             {item.nama}
           </Text>
-          <Text style={styles.cardSub}>
-            {item.kecamatan} · {item.jamBuka}–{item.jamTutup} WIB
+          <Text style={styles.cardSub} numberOfLines={1}>
+            {item.kecamatan}, {item.kota} · {item.jamBuka}–{item.jamTutup} WIB
           </Text>
           <View style={styles.cardFooter}>
             <Text style={styles.cardPrice}>{item.kisaranHarga}</Text>
             <View style={styles.openDetailPill}>
-              <Text style={styles.openDetailText}>Lihat Menu ›</Text>
+              <Text style={styles.openDetailText}>Lihat Detail ›</Text>
             </View>
           </View>
         </View>
@@ -166,7 +158,7 @@ export function JelajahScreen({
           tintColor={COLORS.primary}
         />
       }>
-      <Text style={styles.headline}>Mau makan di mana?</Text>
+      <Text style={styles.headline}>Temukan Meja di Solo</Text>
 
       <View style={styles.searchBarWrap}>
         <View style={styles.searchInputBox}>
@@ -176,7 +168,7 @@ export function JelajahScreen({
             style={styles.searchInput}
             value={kataKunci}
             onChangeText={setKataKunci}
-            placeholder="Cari restoran di Solo..."
+            placeholder="Cari restoran, masakan, atau area..."
             placeholderTextColor={COLORS.textMuted}
             returnKeyType="search"
           />
@@ -232,7 +224,7 @@ export function JelajahScreen({
           style={[styles.chip, !kategori && styles.chipActive]}
           onPress={() => setKategori('')}>
           <Text style={[styles.chipText, !kategori && styles.chipTextActive]}>
-            Semua Sajian
+            Semua Kategori
           </Text>
         </TouchableOpacity>
         {daftarKategori.map(item => {
@@ -374,39 +366,34 @@ const styles = StyleSheet.create({
     marginBottom: 16,
     ...SHADOW_SM,
   },
+  mediaWrap: {
+    position: 'relative',
+    height: 164,
+    backgroundColor: COLORS.surfaceMuted,
+  },
   cardImage: {
     width: '100%',
-    height: 148,
+    height: '100%',
   },
-  cardCover: {
-    height: 124,
-    padding: 14,
-    justifyContent: 'space-between',
-    overflow: 'hidden',
-  },
-  coverOrbBig: {
+  mediaScrim: {
     position: 'absolute',
-    width: 140,
-    height: 140,
-    borderRadius: 70,
-    right: -32,
-    bottom: -45,
-  },
-  coverOrbSmall: {
-    position: 'absolute',
-    width: 72,
-    height: 72,
-    borderRadius: 36,
-    right: 68,
-    bottom: -24,
+    top: 0,
+    right: 0,
+    bottom: 0,
+    left: 0,
+    backgroundColor: 'rgba(24, 22, 21, 0.16)',
   },
   coverTopRow: {
+    position: 'absolute',
+    top: 12,
+    left: 12,
+    right: 12,
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
   },
   categoryPill: {
-    backgroundColor: 'rgba(255, 255, 255, 0.2)',
+    backgroundColor: 'rgba(24, 22, 21, 0.72)',
     paddingHorizontal: 10,
     paddingVertical: 4,
     borderRadius: 999,
@@ -417,7 +404,7 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
   ratingPill: {
-    backgroundColor: 'rgba(255, 255, 255, 0.95)',
+    backgroundColor: 'rgba(255, 255, 255, 0.96)',
     paddingHorizontal: 9,
     paddingVertical: 4,
     borderRadius: 999,
@@ -426,12 +413,6 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: '800',
     color: COLORS.warningText,
-  },
-  coverInitial: {
-    fontSize: 28,
-    fontWeight: '900',
-    color: '#FFEDD5',
-    letterSpacing: 1,
   },
   cardBody: {
     padding: 14,
@@ -463,7 +444,7 @@ const styles = StyleSheet.create({
   },
   openDetailPill: {
     backgroundColor: COLORS.primaryLight,
-    paddingHorizontal: 10,
+    paddingHorizontal: 11,
     paddingVertical: 5,
     borderRadius: 999,
   },

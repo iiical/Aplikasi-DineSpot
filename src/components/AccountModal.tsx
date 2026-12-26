@@ -41,6 +41,23 @@ export function AccountModal({
     }
   };
 
+  const handleSwitchMode = async () => {
+    if (!sesi) {
+      return;
+    }
+    setErrorMsg(null);
+    setLoading(true);
+    try {
+      const target = sesi.modeAktif === 'MITRA' ? 'PELANGGAN' : 'MITRA';
+      await repo.pindahMode(target);
+      onClose();
+    } catch (err) {
+      setErrorMsg(extractErrorMessage(err));
+    } finally {
+      setLoading(false);
+    }
+  };
+
   const handleLogout = async () => {
     setErrorMsg(null);
     setLoading(true);
@@ -53,6 +70,8 @@ export function AccountModal({
       setLoading(false);
     }
   };
+
+  const canSwitchMode = Boolean(sesi && sesi.peranTersedia.length > 1);
 
   return (
     <Modal
@@ -83,13 +102,27 @@ export function AccountModal({
                   <View style={styles.rolePill}>
                     <Text style={styles.rolePillText}>
                       {sesi.modeAktif === 'MITRA'
-                        ? 'Akun Mitra Restoran'
-                        : 'Akun Pelanggan'}
+                        ? 'Mode Mitra Restoran'
+                        : 'Mode Pelanggan'}
                     </Text>
                   </View>
                 </View>
 
-                <Text style={styles.switchTitle}>Ganti Akun</Text>
+                {canSwitchMode ? (
+                  <TouchableOpacity
+                    testID="modal-pindah-mode-btn"
+                    style={styles.modeSwitchBtn}
+                    disabled={loading}
+                    onPress={handleSwitchMode}>
+                    <Text style={styles.modeSwitchText}>
+                      {sesi.modeAktif === 'MITRA'
+                        ? 'Beralih ke Mode Pelanggan'
+                        : 'Beralih ke Mode Mitra'}
+                    </Text>
+                  </TouchableOpacity>
+                ) : null}
+
+                <Text style={styles.switchTitle}>Akun Uji Coba (Demo)</Text>
                 {DEMO_ACCOUNTS.map(acc => {
                   const isCurrent = acc.email === sesi.email;
                   return (
@@ -179,7 +212,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: COLORS.borderLight,
     padding: 14,
-    marginBottom: 14,
+    marginBottom: 12,
   },
   profileName: {
     fontSize: 16,
@@ -203,6 +236,18 @@ const styles = StyleSheet.create({
     fontSize: 11,
     fontWeight: '700',
     color: COLORS.primary,
+  },
+  modeSwitchBtn: {
+    backgroundColor: COLORS.primary,
+    borderRadius: 12,
+    paddingVertical: 11,
+    alignItems: 'center',
+    marginBottom: 14,
+  },
+  modeSwitchText: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: '#FFFFFF',
   },
   switchTitle: {
     fontSize: 12,

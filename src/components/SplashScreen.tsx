@@ -12,19 +12,16 @@ interface SplashScreenProps {
 }
 
 export function SplashScreen({
-  message = 'Menyiapkan pengalaman kuliner Anda...',
+  message = 'Memuat data restoran...',
 }: SplashScreenProps): React.JSX.Element {
   return (
     <View style={styles.container} testID="app-splash-loading">
-      <View style={styles.glowCircleTop} />
-      <View style={styles.glowCircleBottom} />
-
       <View style={styles.brandGroup}>
         <View style={styles.logoTile}>
           <Text style={styles.logoText}>DS</Text>
         </View>
         <Text style={styles.title}>DineSpot</Text>
-        <Text style={styles.subtitle}>KULINER & RESERVASI · SURAKARTA</Text>
+        <Text style={styles.subtitle}>RESERVASI KULINER · SURAKARTA</Text>
       </View>
 
       <View style={styles.loaderArea}>
@@ -43,25 +40,6 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     paddingVertical: 72,
     paddingHorizontal: 24,
-    overflow: 'hidden',
-  },
-  glowCircleTop: {
-    position: 'absolute',
-    width: 280,
-    height: 280,
-    borderRadius: 140,
-    backgroundColor: 'rgba(255, 237, 213, 0.06)',
-    top: -80,
-    right: -80,
-  },
-  glowCircleBottom: {
-    position: 'absolute',
-    width: 220,
-    height: 220,
-    borderRadius: 110,
-    backgroundColor: 'rgba(255, 237, 213, 0.05)',
-    bottom: -60,
-    left: -70,
   },
   brandGroup: {
     flex: 1,
@@ -69,27 +47,27 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   logoTile: {
-    width: 84,
-    height: 84,
-    borderRadius: 26,
+    width: 76,
+    height: 76,
+    borderRadius: 22,
     backgroundColor: '#FAF8F5',
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: 18,
-    elevation: 8,
+    elevation: 6,
     shadowColor: '#000000',
-    shadowOffset: { width: 0, height: 6 },
-    shadowOpacity: 0.25,
-    shadowRadius: 12,
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.2,
+    shadowRadius: 10,
   },
   logoText: {
-    fontSize: 32,
+    fontSize: 28,
     fontWeight: '900',
     color: COLORS.primary,
     letterSpacing: 1,
   },
   title: {
-    fontSize: 32,
+    fontSize: 30,
     fontWeight: '900',
     color: '#FFFFFF',
     letterSpacing: 0.4,
@@ -98,7 +76,7 @@ const styles = StyleSheet.create({
     fontSize: 11,
     fontWeight: '700',
     color: '#FED7AA',
-    letterSpacing: 1.8,
+    letterSpacing: 1.6,
     marginTop: 6,
   },
   loaderArea: {

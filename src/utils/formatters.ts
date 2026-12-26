@@ -1,5 +1,5 @@
 import { DineSpotError } from '../core/errors';
-import { parseWibDateTimeMs } from '../core/time';
+import { formatWibDate, parseWibDateTimeMs } from '../core/time';
 import { InfoKetersediaanSlot, StatusReservasi } from '../data/models';
 
 const HARI_ID = ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'];
@@ -64,6 +64,20 @@ export function formatTanggalPendekWib(tanggal: string): string {
  */
 export function formatJamSlotWib(jamMulai: string, jamSelesai: string): string {
   return `${jamMulai} - ${jamSelesai} WIB`;
+}
+
+/**
+ * Format timestamp ISO (UTC) ke tampilan WIB, mis. "Sab, 19 Des · 16:00 WIB".
+ */
+export function formatWaktuWib(iso: string): string {
+  const ms = Date.parse(iso);
+  if (Number.isNaN(ms)) {
+    return '-';
+  }
+  const shifted = new Date(ms + 7 * 60 * 60 * 1000);
+  const pad = (v: number) => (v < 10 ? `0${v}` : `${v}`);
+  const jam = `${pad(shifted.getUTCHours())}:${pad(shifted.getUTCMinutes())}`;
+  return `${formatTanggalPendekWib(formatWibDate(new Date(ms)))} · ${jam} WIB`;
 }
 
 /**

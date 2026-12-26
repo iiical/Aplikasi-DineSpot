@@ -9,6 +9,7 @@ import {
 import { StatusReservasi } from '../data/models';
 import { COLORS } from '../theme/tokens';
 import { getStatusReservasiMeta } from '../utils/formatters';
+import { SearchIcon } from './Icons';
 
 interface LoadingStateProps {
   message?: string;
@@ -42,8 +43,8 @@ export function EmptyState({
 }: EmptyStateProps): React.JSX.Element {
   return (
     <View style={styles.centerBox} testID={testID}>
-      <View style={styles.emptyDot}>
-        <Text style={styles.emptyDotText}>DS</Text>
+      <View style={styles.emptyIconBox}>
+        <SearchIcon color={COLORS.primary} size={22} />
       </View>
       <Text style={styles.emptyTitle}>{title}</Text>
       {description ? (
@@ -147,7 +148,7 @@ const styles = StyleSheet.create({
   centerBox: {
     alignItems: 'center',
     justifyContent: 'center',
-    paddingVertical: 48,
+    paddingVertical: 44,
     paddingHorizontal: 28,
   },
   loadingText: {
@@ -156,21 +157,16 @@ const styles = StyleSheet.create({
     color: COLORS.textSecondary,
     fontWeight: '500',
   },
-  emptyDot: {
-    width: 52,
-    height: 52,
-    borderRadius: 18,
+  emptyIconBox: {
+    width: 48,
+    height: 48,
+    borderRadius: 16,
     backgroundColor: COLORS.primaryLight,
     borderWidth: 1,
     borderColor: COLORS.primaryBorder,
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: 14,
-  },
-  emptyDotText: {
-    fontSize: 16,
-    fontWeight: '900',
-    color: COLORS.primary,
   },
   emptyTitle: {
     fontSize: 16,

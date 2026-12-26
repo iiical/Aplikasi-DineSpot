@@ -160,6 +160,56 @@ export interface DaftarPelangganInput {
   noTelepon: string;
 }
 
+export interface DaftarMitraInput {
+  nama: string;
+  email: string;
+  password: string;
+  noTelepon: string;
+  namaRestoran: string;
+  kategori: string;
+  deskripsi?: string;
+  alamat: string;
+  kecamatan: string;
+  kota?: string;
+  jamBuka: string;
+  jamTutup: string;
+  kisaranHarga?: string;
+  teleponRestoran?: string;
+  fotoUrl?: string | null;
+}
+
+export interface UbahRestoranInput {
+  nama?: string;
+  kategori?: string;
+  deskripsi?: string;
+  alamat?: string;
+  kecamatan?: string;
+  jamBuka?: string;
+  jamTutup?: string;
+  kisaranHarga?: string;
+  telepon?: string;
+  fotoUrl?: string | null;
+}
+
+export interface TambahMenuInput {
+  restoranId: string;
+  nama: string;
+  kategori: string;
+  deskripsi?: string;
+  harga: number;
+  rekomendasi?: boolean;
+  fotoUrl?: string | null;
+}
+
+export interface UbahMenuInput {
+  nama: string;
+  kategori: string;
+  deskripsi?: string;
+  harga: number;
+  rekomendasi?: boolean;
+  fotoUrl?: string | null;
+}
+
 export interface AjukanReservasiInput {
   restoranId: string;
   slotId: string;

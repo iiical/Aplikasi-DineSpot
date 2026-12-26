@@ -8,8 +8,14 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AccountModal } from '../../components/AccountModal';
+import {
+  CheckCircleIcon,
+  GridTabIcon,
+  ReceiptTabIcon,
+} from '../../components/Icons';
 import { EmptyState } from '../../components/StateViews';
 import { useDineSpotSnapshot } from '../../context/DineSpotContext';
+import { COLORS } from '../../theme/tokens';
 import { CheckinMitraScreen } from './CheckinMitraScreen';
 import { PengaturanMejaSlotScreen } from './PengaturanMejaSlotScreen';
 import { ReservasiMitraScreen } from './ReservasiMitraScreen';
@@ -18,7 +24,7 @@ type MitraTab = 'reservasi' | 'pengaturan' | 'checkin';
 
 const TABS: { key: MitraTab; label: string }[] = [
   { key: 'reservasi', label: 'Reservasi' },
-  { key: 'pengaturan', label: 'Meja & Slot' },
+  { key: 'pengaturan', label: 'Kelola' },
   { key: 'checkin', label: 'Check-in' },
 ];
 
@@ -31,7 +37,7 @@ export function MitraNavigator(): React.JSX.Element {
     () => sesi?.restoranMitraIds ?? [],
     [sesi?.restoranMitraIds],
   );
-  const [tab, setTab] = useState<MitraTab>('pengaturan');
+  const [tab, setTab] = useState<MitraTab>('reservasi');
   const [restoranId, setRestoranId] = useState<string>(restoranIds[0] ?? '');
   const [accountModalVisible, setAccountModalVisible] = useState(false);
 
@@ -45,6 +51,7 @@ export function MitraNavigator(): React.JSX.Element {
   const daftarRestoran = snapshot.tables.restoran.filter(r =>
     restoranIds.includes(r.id),
   );
+  const activeRestoran = daftarRestoran.find(r => r.id === restoranId);
 
   // Jumlah permintaan Menunggu pada restoran terpilih (badge tab Reservasi).
   const jumlahMenunggu = useMemo(
@@ -74,6 +81,18 @@ export function MitraNavigator(): React.JSX.Element {
     }
   };
 
+  const renderTabIcon = (key: MitraTab, active: boolean) => {
+    const color = active ? COLORS.primary : COLORS.textSecondary;
+    switch (key) {
+      case 'reservasi':
+        return <ReceiptTabIcon color={color} />;
+      case 'pengaturan':
+        return <GridTabIcon color={color} />;
+      case 'checkin':
+        return <CheckCircleIcon color={color} />;
+    }
+  };
+
   return (
     <View
       style={[
@@ -82,8 +101,15 @@ export function MitraNavigator(): React.JSX.Element {
       ]}>
       <View style={styles.appHeader}>
         <View>
-          <Text style={styles.brand}>DineSpot</Text>
-          <Text style={styles.brandSub}>Mode Mitra · Surakarta</Text>
+          <View style={styles.brandRow}>
+            <Text style={styles.brand}>DineSpot</Text>
+            <View style={styles.mitraTag}>
+              <Text style={styles.mitraTagText}>Mitra</Text>
+            </View>
+          </View>
+          <Text style={styles.brandSub} numberOfLines={1}>
+            {activeRestoran ? activeRestoran.nama : 'Surakarta'}
+          </Text>
         </View>
         <TouchableOpacity
           testID="header-account-btn"
@@ -133,27 +159,20 @@ export function MitraNavigator(): React.JSX.Element {
             <TouchableOpacity
               key={t.key}
               testID={`tab-mitra-${t.key}`}
-              style={[styles.tabItem, active && styles.tabItemActive]}
+              style={styles.tabItem}
               onPress={() => setTab(t.key)}>
-              <View style={styles.tabLabelRow}>
-                <Text
-                  style={[styles.tabLabel, active && styles.tabLabelActive]}>
-                  {t.label}
-                </Text>
+              <View style={styles.tabIconWrap}>
+                {renderTabIcon(t.key, active)}
                 {badge > 0 ? (
-                  <View
-                    testID="tab-mitra-reservasi-badge"
-                    style={[styles.badge, active && styles.badgeActive]}>
-                    <Text
-                      style={[
-                        styles.badgeText,
-                        active && styles.badgeTextActive,
-                      ]}>
-                      {badge}
-                    </Text>
+                  <View testID="tab-mitra-reservasi-badge" style={styles.badge}>
+                    <Text style={styles.badgeText}>{badge}</Text>
                   </View>
                 ) : null}
               </View>
+              <Text
+                style={[styles.tabLabel, active && styles.tabLabelActive]}>
+                {t.label}
+              </Text>
             </TouchableOpacity>
           );
         })}
@@ -170,34 +189,53 @@ export function MitraNavigator(): React.JSX.Element {
 const styles = StyleSheet.create({
   root: {
     flex: 1,
-    backgroundColor: '#FFFFFF',
+    backgroundColor: COLORS.surface,
   },
   appHeader: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingHorizontal: 16,
-    paddingVertical: 12,
-    backgroundColor: '#FFFFFF',
+    paddingVertical: 11,
+    backgroundColor: COLORS.surface,
     borderBottomWidth: 1,
-    borderBottomColor: '#E7E5E4',
+    borderBottomColor: COLORS.borderLight,
+  },
+  brandRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
   },
   brand: {
-    fontSize: 19,
+    fontSize: 20,
     fontWeight: '900',
-    color: '#9A3412',
-    letterSpacing: 0.3,
+    color: COLORS.primary,
+    letterSpacing: 0.2,
+  },
+  mitraTag: {
+    backgroundColor: COLORS.primaryLight,
+    borderWidth: 1,
+    borderColor: COLORS.primaryBorder,
+    paddingHorizontal: 8,
+    paddingVertical: 2,
+    borderRadius: 999,
+  },
+  mitraTagText: {
+    fontSize: 10,
+    fontWeight: '800',
+    color: COLORS.primary,
   },
   brandSub: {
     fontSize: 11,
     fontWeight: '600',
-    color: '#78716C',
+    color: COLORS.textSecondary,
+    marginTop: 1,
   },
   accountPill: {
     maxWidth: 170,
-    backgroundColor: '#FFF7ED',
+    backgroundColor: COLORS.primaryLight,
     borderWidth: 1,
-    borderColor: '#FDBA74',
+    borderColor: COLORS.primaryBorder,
     borderRadius: 999,
     paddingHorizontal: 12,
     paddingVertical: 6,
@@ -205,12 +243,12 @@ const styles = StyleSheet.create({
   accountPillText: {
     fontSize: 12,
     fontWeight: '700',
-    color: '#9A3412',
+    color: COLORS.primary,
   },
   restoBar: {
-    backgroundColor: '#FFFFFF',
+    backgroundColor: COLORS.surface,
     borderBottomWidth: 1,
-    borderBottomColor: '#E7E5E4',
+    borderBottomColor: COLORS.borderLight,
   },
   restoBarContent: {
     paddingHorizontal: 16,
@@ -222,75 +260,68 @@ const styles = StyleSheet.create({
     paddingVertical: 6,
     borderRadius: 999,
     borderWidth: 1,
-    borderColor: '#D6D3D1',
-    backgroundColor: '#FAF5F0',
+    borderColor: COLORS.border,
+    backgroundColor: COLORS.surfaceSoft,
   },
   restoChipActive: {
-    backgroundColor: '#7C2D12',
-    borderColor: '#7C2D12',
+    backgroundColor: COLORS.primaryDark,
+    borderColor: COLORS.primaryDark,
   },
   restoChipText: {
     fontSize: 12,
     fontWeight: '600',
-    color: '#44403C',
+    color: COLORS.textSecondary,
   },
   restoChipTextActive: {
     color: '#FFFFFF',
   },
   contentArea: {
     flex: 1,
-    backgroundColor: '#F7F4EF',
+    backgroundColor: COLORS.bgCanvas,
   },
   bottomTabs: {
     flexDirection: 'row',
-    backgroundColor: '#FFFFFF',
+    backgroundColor: COLORS.surface,
     borderTopWidth: 1,
-    borderTopColor: '#E7E5E4',
-    paddingHorizontal: 12,
-    paddingVertical: 8,
-    gap: 10,
+    borderTopColor: COLORS.borderLight,
+    paddingHorizontal: 8,
+    paddingTop: 8,
+    paddingBottom: 6,
   },
   tabItem: {
     flex: 1,
-    paddingVertical: 10,
-    borderRadius: 10,
     alignItems: 'center',
-    backgroundColor: '#FAF5F0',
+    justifyContent: 'center',
+    gap: 4,
+    paddingVertical: 4,
   },
-  tabItemActive: {
-    backgroundColor: '#9A3412',
-  },
-  tabLabelRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
+  tabIconWrap: {
+    position: 'relative',
   },
   tabLabel: {
-    fontSize: 13,
-    fontWeight: '700',
-    color: '#57534E',
+    fontSize: 11,
+    fontWeight: '600',
+    color: COLORS.textSecondary,
   },
   tabLabelActive: {
-    color: '#FFFFFF',
+    color: COLORS.primary,
+    fontWeight: '800',
   },
   badge: {
-    minWidth: 18,
-    height: 18,
-    borderRadius: 9,
-    paddingHorizontal: 5,
-    backgroundColor: '#9A3412',
+    position: 'absolute',
+    top: -4,
+    right: -10,
+    minWidth: 16,
+    height: 16,
+    borderRadius: 8,
+    paddingHorizontal: 4,
+    backgroundColor: COLORS.primary,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  badgeActive: {
-    backgroundColor: '#FFFFFF',
-  },
   badgeText: {
-    fontSize: 10,
+    fontSize: 9,
     fontWeight: '800',
     color: '#FFFFFF',
-  },
-  badgeTextActive: {
-    color: '#9A3412',
   },
 });

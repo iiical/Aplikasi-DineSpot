@@ -19,6 +19,7 @@ import {
   extractErrorMessage,
   formatJamSlotWib,
   formatTanggalWib,
+  formatWaktuWib,
 } from '../../utils/formatters';
 
 interface DetailReservasiScreenProps {
@@ -86,6 +87,7 @@ export function DetailReservasiScreen({
     setErrorMsg(null);
     setInfoMsg(null);
     try {
+      await repo.hydrateFromAdapter();
       const hasil = await repo.prosesKedaluwarsa();
       if (hasil.reservasiIds.includes(reservasiId)) {
         setInfoMsg('Reservasi melewati batas waktu dan berstatus Kedaluwarsa.');
@@ -174,7 +176,8 @@ export function DetailReservasiScreen({
             ) : reservasi.status === 'MENUNGGU' ? (
               <View style={styles.waitingCard} testID="detail-menunggu-info">
                 <Text style={styles.waitingText}>
-                  Kode kedatangan muncul setelah dikonfirmasi restoran.
+                  Kode kedatangan muncul setelah dikonfirmasi restoran. Batas konfirmasi hingga{' '}
+                  {formatWaktuWib(reservasi.batasKonfirmasiPada)}.
                 </Text>
               </View>
             ) : reservasi.status === 'DITOLAK' ? (

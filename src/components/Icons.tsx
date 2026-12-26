@@ -103,6 +103,33 @@ export function StoreTabIcon({
   );
 }
 
+export function GridTabIcon({
+  color = '#6B6560',
+}: IconProps): React.JSX.Element {
+  return (
+    <View style={styles.tabIconBox}>
+      <View style={styles.gridWrap}>
+        <View style={[styles.gridCell, { borderColor: color }]} />
+        <View style={[styles.gridCell, { borderColor: color }]} />
+        <View style={[styles.gridCell, { borderColor: color }]} />
+        <View style={[styles.gridCell, { borderColor: color }]} />
+      </View>
+    </View>
+  );
+}
+
+export function CheckCircleIcon({
+  color = '#6B6560',
+}: IconProps): React.JSX.Element {
+  return (
+    <View style={styles.tabIconBox}>
+      <View style={[styles.checkCircle, { borderColor: color }]}>
+        <View style={[styles.checkTick, { borderColor: color }]} />
+      </View>
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
   iconBox: {
     alignItems: 'center',
@@ -192,5 +219,33 @@ const styles = StyleSheet.create({
     borderTopWidth: 0,
     borderBottomLeftRadius: 2,
     borderBottomRightRadius: 2,
+  },
+  gridWrap: {
+    width: 16,
+    height: 16,
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 2,
+  },
+  gridCell: {
+    width: 7,
+    height: 7,
+    borderWidth: 1.7,
+    borderRadius: 2,
+  },
+  checkCircle: {
+    width: 16,
+    height: 16,
+    borderRadius: 8,
+    borderWidth: 1.8,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  checkTick: {
+    width: 7,
+    height: 4,
+    borderLeftWidth: 1.8,
+    borderBottomWidth: 1.8,
+    transform: [{ rotate: '-45deg' }, { translateY: -0.5 }],
   },
 });

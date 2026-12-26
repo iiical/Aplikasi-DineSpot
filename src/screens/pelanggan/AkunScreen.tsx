@@ -41,6 +41,22 @@ export function AkunScreen({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [repo, sesi, snapshot.version]);
 
+  const handleSwitchMode = async () => {
+    if (!sesi) {
+      return;
+    }
+    setErrorMsg(null);
+    setLoading(true);
+    try {
+      const target = sesi.modeAktif === 'MITRA' ? 'PELANGGAN' : 'MITRA';
+      await repo.pindahMode(target);
+    } catch (err) {
+      setErrorMsg(extractErrorMessage(err));
+    } finally {
+      setLoading(false);
+    }
+  };
+
   const handleSwitchDemoAccount = async (email: string) => {
     setErrorMsg(null);
     setLoading(true);
@@ -116,14 +132,38 @@ export function AkunScreen({
         </View>
       </View>
 
+      {sesi.peranTersedia.length > 1 ? (
+        <View style={styles.card} testID="akun-mode-switcher-card">
+          <TouchableOpacity
+            testID="akun-pindah-mode-btn"
+            style={styles.menuRow}
+            disabled={loading}
+            onPress={handleSwitchMode}>
+            <View>
+              <Text style={styles.menuTitle}>
+                {isMitra
+                  ? 'Beralih ke Mode Pelanggan'
+                  : 'Beralih ke Mode Mitra'}
+              </Text>
+              <Text style={styles.menuSub}>
+                {isMitra
+                  ? 'Jelajahi dan pesan restoran sebagai pelanggan'
+                  : 'Kelola permintaan, meja, slot, dan menu restoran'}
+              </Text>
+            </View>
+            <Text style={styles.menuChevron}>Pindah ›</Text>
+          </TouchableOpacity>
+        </View>
+      ) : null}
+
       <View style={styles.card}>
         <TouchableOpacity
           testID="akun-ganti-akun-toggle"
           style={styles.menuRow}
           onPress={() => setSwitchOpen(prev => !prev)}>
           <View>
-            <Text style={styles.menuTitle}>Ganti Akun</Text>
-            <Text style={styles.menuSub}>Masuk sebagai akun lain</Text>
+            <Text style={styles.menuTitle}>Akun Uji Coba (Demo)</Text>
+            <Text style={styles.menuSub}>Coba cepat akun pelanggan & mitra</Text>
           </View>
           {loading ? (
             <ActivityIndicator size="small" color={COLORS.primary} />

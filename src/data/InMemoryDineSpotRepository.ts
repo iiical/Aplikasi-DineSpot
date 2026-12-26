@@ -18,6 +18,7 @@ import {
   AkunPublik,
   Alokasi,
   CatatKunjunganInput,
+  DaftarMitraInput,
   DaftarPelangganInput,
   DatabaseTables,
   DineSpotSnapshot,
@@ -36,23 +37,29 @@ import {
   StatusSlot,
   TableCounts,
   TambahMejaInput,
+  TambahMenuInput,
   TambahSlotInput,
   UbahMejaInput,
+  UbahMenuInput,
+  UbahRestoranInput,
 } from './models';
+import {
+  buildSesiFromMemberships,
+  computeTableCounts,
+  queryAlokasiByReservasi,
+  queryDaftarRestoran,
+  queryMejaByRestoran,
+  queryMenuByRestoran,
+  queryReservasiByAkun,
+  queryReservasiByKode,
+  queryReservasiByRestoran,
+  queryRestoranById,
+  querySlotByRestoran,
+  stripAkunPassword,
+} from './repositoryQueries';
 import { createSeedDatabase } from './seedData';
 
 const SCHEMA_VERSION = 1;
-
-function stripPassword(akun: Akun): AkunPublik {
-  return {
-    id: akun.id,
-    nama: akun.nama,
-    email: akun.email,
-    noTelepon: akun.noTelepon,
-    aktif: akun.aktif,
-    dibuatPada: akun.dibuatPada,
-  };
-}
 
 function isDatabaseTablesShape(obj: unknown): obj is DatabaseTables {
   if (!obj || typeof obj !== 'object') {
@@ -101,45 +108,11 @@ export class InMemoryDineSpotRepository implements DineSpotRepository {
   }
 
   private buildSession(akun: Akun, preferredMode?: PeranAkun): SesiAktif {
-    const memberships = this.tables.keanggotaan.filter(
-      m => m.akunId === akun.id && m.aktif,
+    return buildSesiFromMemberships(
+      akun,
+      this.tables.keanggotaan,
+      preferredMode,
     );
-    const peranSet = new Set<PeranAkun>();
-    const restoranMitraSet = new Set<string>();
-
-    for (const m of memberships) {
-      peranSet.add(m.peran);
-      if (m.peran === 'MITRA' && m.restoranId) {
-        restoranMitraSet.add(m.restoranId);
-      }
-    }
-
-    const peranTersedia = Array.from(peranSet);
-    if (peranTersedia.length === 0) {
-      throw new DineSpotError(
-        'ROLE_FORBIDDEN',
-        'Akun tidak memiliki keanggotaan aktif.',
-      );
-    }
-
-    let modeAktif: PeranAkun;
-    if (preferredMode && peranSet.has(preferredMode)) {
-      modeAktif = preferredMode;
-    } else if (peranSet.has('MITRA')) {
-      modeAktif = 'MITRA';
-    } else {
-      modeAktif = 'PELANGGAN';
-    }
-
-    return {
-      akunId: akun.id,
-      nama: akun.nama,
-      email: akun.email,
-      peranTersedia,
-      modeAktif,
-      restoranMitraIds: Array.from(restoranMitraSet),
-      loginPada: new Date().toISOString(),
-    };
   }
 
   private commitAndNotify(nowIso?: string): void {
@@ -324,16 +297,7 @@ export class InMemoryDineSpotRepository implements DineSpotRepository {
   }
 
   public getTableCounts(): TableCounts {
-    return {
-      akun: this.tables.akun.length,
-      keanggotaan: this.tables.keanggotaan.length,
-      restoran: this.tables.restoran.length,
-      itemMenu: this.tables.itemMenu.length,
-      meja: this.tables.meja.length,
-      slot: this.tables.slot.length,
-      reservasi: this.tables.reservasi.length,
-      alokasi: this.tables.alokasi.length,
-    };
+    return computeTableCounts(this.tables);
   }
 
   public subscribe(listener: SnapshotListener): () => void {
@@ -490,6 +454,110 @@ export class InMemoryDineSpotRepository implements DineSpotRepository {
     });
   }
 
+  public async daftarMitra(input: DaftarMitraInput): Promise<SesiAktif> {
+    return this.mutex.runExclusive(() => {
+      const nama = input.nama.trim();
+      const email = input.email.trim().toLowerCase();
+      const noTelepon = input.noTelepon.trim();
+      const namaRestoran = input.namaRestoran.trim();
+      const kategori = input.kategori.trim();
+      const alamat = input.alamat.trim();
+      const kecamatan = input.kecamatan.trim();
+      const kota = input.kota?.trim() || 'Surakarta';
+      const jamBuka = input.jamBuka.trim();
+      const jamTutup = input.jamTutup.trim();
+
+      if (!nama || !email || input.password.length < 6) {
+        throw new DineSpotError(
+          'VALIDATION_ERROR',
+          'Nama, email wajib diisi, dan kata sandi minimal 6 karakter.',
+        );
+      }
+      if (!namaRestoran || !kategori || !alamat || !kecamatan) {
+        throw new DineSpotError(
+          'VALIDATION_ERROR',
+          'Nama restoran, kategori, alamat, dan kecamatan wajib diisi.',
+        );
+      }
+      if (
+        !/^\d{2}:\d{2}$/.test(jamBuka) ||
+        !/^\d{2}:\d{2}$/.test(jamTutup) ||
+        jamTutup <= jamBuka
+      ) {
+        throw new DineSpotError(
+          'VALIDATION_ERROR',
+          'Jam operasional harus berformat HH:mm dan jam tutup lebih akhir dari jam buka.',
+        );
+      }
+
+      const exists = this.tables.akun.some(
+        a => a.email.toLowerCase() === email,
+      );
+      if (exists) {
+        throw new DineSpotError(
+          'AUTH_EMAIL_EXISTS',
+          'Email sudah terdaftar pada DineSpot.',
+        );
+      }
+
+      const nowIso = new Date().toISOString();
+      const akunBaru: Akun = {
+        id: this.nextId('akun'),
+        nama,
+        email,
+        passwordHash: hashPasswordDemo(input.password),
+        noTelepon,
+        aktif: true,
+        dibuatPada: nowIso,
+      };
+      const restoranBaru: Restoran = {
+        id: this.nextId('resto'),
+        nama: namaRestoran,
+        kategori,
+        deskripsi:
+          input.deskripsi?.trim() ||
+          `Restoran mitra DineSpot di ${kecamatan}, ${kota}.`,
+        alamat,
+        kecamatan,
+        kota,
+        jamBuka,
+        jamTutup,
+        kisaranHarga: input.kisaranHarga?.trim() || 'Rp25.000 - Rp75.000',
+        rating: 5.0,
+        totalUlasan: 0,
+        telepon: input.teleponRestoran?.trim() || noTelepon,
+        fotoUrl: input.fotoUrl?.trim() || null,
+        aktif: true,
+      };
+
+      this.tables.akun.push(akunBaru);
+      this.tables.restoran.push(restoranBaru);
+      this.tables.keanggotaan.push(
+        {
+          id: this.nextId('mship'),
+          akunId: akunBaru.id,
+          peran: 'PELANGGAN',
+          restoranId: null,
+          aktif: true,
+          dibuatPada: nowIso,
+        },
+        {
+          id: this.nextId('mship'),
+          akunId: akunBaru.id,
+          peran: 'MITRA',
+          restoranId: restoranBaru.id,
+          aktif: true,
+          dibuatPada: nowIso,
+        },
+      );
+
+      const sesi = this.buildSession(akunBaru, 'MITRA');
+      this.sesiAktif = sesi;
+      this.commitAndNotify(nowIso);
+      return cloneValue(sesi);
+    });
+  }
+
   public async logout(): Promise<void> {
     await this.mutex.runExclusive(() => {
       this.sesiAktif = null;
@@ -520,96 +588,173 @@ export class InMemoryDineSpotRepository implements DineSpotRepository {
 
   public getAkunPublikById(akunId: string): AkunPublik | null {
     const akun = this.tables.akun.find(a => a.id === akunId);
-    return akun ? stripPassword(akun) : null;
+    return akun ? stripAkunPassword(akun) : null;
   }
 
   // ===== Direktori Restoran, Menu, Meja & Slot =====
 
   public getDaftarRestoran(filter?: FilterRestoran): Restoran[] {
-    const keyword = filter?.kataKunci?.trim().toLowerCase() ?? '';
-    const kecamatan = filter?.kecamatan?.trim().toLowerCase() ?? '';
-    const kategori = filter?.kategori?.trim().toLowerCase() ?? '';
-    const hanyaAktif = filter?.hanyaAktif ?? true;
-
-    const list = this.tables.restoran.filter(r => {
-      if (hanyaAktif && !r.aktif) {
-        return false;
-      }
-      if (kecamatan && r.kecamatan.toLowerCase() !== kecamatan) {
-        return false;
-      }
-      if (kategori && r.kategori.toLowerCase() !== kategori) {
-        return false;
-      }
-      if (keyword) {
-        const haystack =
-          `${r.nama} ${r.kategori} ${r.deskripsi} ${r.kecamatan}`.toLowerCase();
-        return haystack.includes(keyword);
-      }
-      return true;
-    });
-
-    return cloneValue(list);
+    return queryDaftarRestoran(this.tables, filter);
   }
 
   public getRestoranById(restoranId: string): Restoran | null {
-    const found = this.tables.restoran.find(r => r.id === restoranId);
-    return found ? cloneValue(found) : null;
+    return queryRestoranById(this.tables, restoranId);
+  }
+
+  public async ubahProfilRestoran(
+    restoranId: string,
+    input: UbahRestoranInput,
+  ): Promise<Restoran> {
+    return this.mutex.runExclusive(() => {
+      this.requireMitraForRestaurant(restoranId);
+      const restoran = this.tables.restoran.find(r => r.id === restoranId);
+      if (!restoran) {
+        throw new DineSpotError('NOT_FOUND', 'Restoran tidak ditemukan.');
+      }
+
+      if (input.nama !== undefined && input.nama.trim()) {
+        restoran.nama = input.nama.trim();
+      }
+      if (input.kategori !== undefined && input.kategori.trim()) {
+        restoran.kategori = input.kategori.trim();
+      }
+      if (input.deskripsi !== undefined) {
+        restoran.deskripsi = input.deskripsi.trim();
+      }
+      if (input.alamat !== undefined && input.alamat.trim()) {
+        restoran.alamat = input.alamat.trim();
+      }
+      if (input.kecamatan !== undefined && input.kecamatan.trim()) {
+        restoran.kecamatan = input.kecamatan.trim();
+      }
+      if (input.jamBuka !== undefined && input.jamBuka.trim()) {
+        restoran.jamBuka = input.jamBuka.trim();
+      }
+      if (input.jamTutup !== undefined && input.jamTutup.trim()) {
+        restoran.jamTutup = input.jamTutup.trim();
+      }
+      if (input.kisaranHarga !== undefined && input.kisaranHarga.trim()) {
+        restoran.kisaranHarga = input.kisaranHarga.trim();
+      }
+      if (input.telepon !== undefined && input.telepon.trim()) {
+        restoran.telepon = input.telepon.trim();
+      }
+      if (input.fotoUrl !== undefined) {
+        restoran.fotoUrl = input.fotoUrl?.trim() || null;
+      }
+
+      this.commitAndNotify();
+      return cloneValue(restoran);
+    });
   }
 
   public getMenuByRestoran(
     restoranId: string,
     hanyaTersedia = false,
   ): ItemMenu[] {
-    const list = this.tables.itemMenu.filter(
-      m => m.restoranId === restoranId && (!hanyaTersedia || m.tersedia),
-    );
-    return cloneValue(list);
+    return queryMenuByRestoran(this.tables, restoranId, hanyaTersedia);
+  }
+
+  public async tambahMenu(input: TambahMenuInput): Promise<ItemMenu> {
+    return this.mutex.runExclusive(() => {
+      this.requireMitraForRestaurant(input.restoranId);
+      const nama = input.nama.trim();
+      const kategori = input.kategori.trim();
+      if (!nama || !kategori) {
+        throw new DineSpotError(
+          'VALIDATION_ERROR',
+          'Nama menu dan kategori wajib diisi.',
+        );
+      }
+      if (!Number.isFinite(input.harga) || input.harga < 0) {
+        throw new DineSpotError(
+          'VALIDATION_ERROR',
+          'Harga menu harus bernilai minimal 0.',
+        );
+      }
+
+      const itemBaru: ItemMenu = {
+        id: this.nextId('menu'),
+        restoranId: input.restoranId,
+        nama,
+        kategori,
+        deskripsi: input.deskripsi?.trim() ?? '',
+        harga: Math.round(input.harga),
+        tersedia: true,
+        rekomendasi: Boolean(input.rekomendasi),
+        fotoUrl: input.fotoUrl?.trim() || null,
+      };
+      this.tables.itemMenu.push(itemBaru);
+      this.commitAndNotify();
+      return cloneValue(itemBaru);
+    });
+  }
+
+  public async ubahMenu(
+    menuId: string,
+    input: UbahMenuInput,
+  ): Promise<ItemMenu> {
+    return this.mutex.runExclusive(() => {
+      const menu = this.tables.itemMenu.find(m => m.id === menuId);
+      if (!menu) {
+        throw new DineSpotError('NOT_FOUND', 'Item menu tidak ditemukan.');
+      }
+      this.requireMitraForRestaurant(menu.restoranId);
+
+      const nama = input.nama.trim();
+      const kategori = input.kategori.trim();
+      if (!nama || !kategori) {
+        throw new DineSpotError(
+          'VALIDATION_ERROR',
+          'Nama menu dan kategori wajib diisi.',
+        );
+      }
+      if (!Number.isFinite(input.harga) || input.harga < 0) {
+        throw new DineSpotError(
+          'VALIDATION_ERROR',
+          'Harga menu harus bernilai minimal 0.',
+        );
+      }
+
+      menu.nama = nama;
+      menu.kategori = kategori;
+      menu.deskripsi = input.deskripsi?.trim() ?? '';
+      menu.harga = Math.round(input.harga);
+      menu.rekomendasi = Boolean(input.rekomendasi);
+      if (input.fotoUrl !== undefined) {
+        menu.fotoUrl = input.fotoUrl?.trim() || null;
+      }
+
+      this.commitAndNotify();
+      return cloneValue(menu);
+    });
+  }
+
+  public async ubahStatusMenu(
+    menuId: string,
+    tersedia: boolean,
+  ): Promise<ItemMenu> {
+    return this.mutex.runExclusive(() => {
+      const menu = this.tables.itemMenu.find(m => m.id === menuId);
+      if (!menu) {
+        throw new DineSpotError('NOT_FOUND', 'Item menu tidak ditemukan.');
+      }
+      this.requireMitraForRestaurant(menu.restoranId);
+      menu.tersedia = tersedia;
+      this.commitAndNotify();
+      return cloneValue(menu);
+    });
   }
 
   public getMejaByRestoran(restoranId: string, hanyaAktif = true): Meja[] {
-    const list = this.tables.meja
-      .filter(m => m.restoranId === restoranId && (!hanyaAktif || m.aktif))
-      .sort((a, b) => a.kapasitas - b.kapasitas || a.kodeMeja.localeCompare(b.kodeMeja));
-    return cloneValue(list);
+    return queryMejaByRestoran(this.tables, restoranId, hanyaAktif);
   }
 
   public getSlotByRestoran(
     restoranId: string,
     tanggal?: string,
   ): InfoKetersediaanSlot[] {
-    const mejaAktif = this.tables.meja.filter(
-      m => m.restoranId === restoranId && m.aktif,
-    );
-
-    const slots = this.tables.slot
-      .filter(
-        s => s.restoranId === restoranId && (!tanggal || s.tanggal === tanggal),
-      )
-      .sort((a, b) =>
-        `${a.tanggal} ${a.jamMulai}`.localeCompare(`${b.tanggal} ${b.jamMulai}`),
-      );
-
-    const info = slots.map(slot => {
-      const usedTableIds = new Set(
-        this.tables.alokasi
-          .filter(a => a.slotId === slot.id && a.status === 'AKTIF')
-          .map(a => a.mejaId),
-      );
-      const tersedia = mejaAktif.filter(m => !usedTableIds.has(m.id));
-      const maxCap = tersedia.reduce(
-        (max, m) => Math.max(max, m.kapasitas),
-        0,
-      );
-      return {
-        slot: cloneValue(slot),
-        totalMejaAktif: mejaAktif.length,
-        mejaTersedia: tersedia.length,
-        kapasitasTerbesarTersedia: maxCap,
-      };
-    });
-
-    return info;
+    return querySlotByRestoran(this.tables, restoranId, tanggal);
   }
 
   public async tambahMeja(input: TambahMejaInput): Promise<Meja> {
@@ -864,39 +1009,22 @@ export class InMemoryDineSpotRepository implements DineSpotRepository {
   // ===== Reservasi & Alokasi (BR01–BR06) =====
 
   public getReservasiByAkun(akunId?: string): Reservasi[] {
-    const targetAkunId = akunId ?? this.sesiAktif?.akunId;
-    if (!targetAkunId) {
-      return [];
-    }
-    const list = this.tables.reservasi
-      .filter(r => r.akunId === targetAkunId)
-      .sort((a, b) => b.dibuatPada.localeCompare(a.dibuatPada));
-    return cloneValue(list);
+    return queryReservasiByAkun(
+      this.tables,
+      akunId ?? this.sesiAktif?.akunId,
+    );
   }
 
   public getReservasiByRestoran(restoranId: string): Reservasi[] {
-    const list = this.tables.reservasi
-      .filter(r => r.restoranId === restoranId)
-      .sort((a, b) => b.dibuatPada.localeCompare(a.dibuatPada));
-    return cloneValue(list);
+    return queryReservasiByRestoran(this.tables, restoranId);
   }
 
   public getAlokasiByReservasi(reservasiId: string): Alokasi | null {
-    const found =
-      this.tables.alokasi.find(
-        a => a.reservasiId === reservasiId && a.status === 'AKTIF',
-      ) ??
-      this.tables.alokasi.find(a => a.reservasiId === reservasiId) ??
-      null;
-    return found ? cloneValue(found) : null;
+    return queryAlokasiByReservasi(this.tables, reservasiId);
   }
 
   public getReservasiByKode(kodeReservasi: string): Reservasi | null {
-    const normalized = kodeReservasi.trim().toUpperCase();
-    const found = this.tables.reservasi.find(
-      r => r.kodeReservasi.toUpperCase() === normalized,
-    );
-    return found ? cloneValue(found) : null;
+    return queryReservasiByKode(this.tables, kodeReservasi);
   }
 
   public async ajukanReservasi(

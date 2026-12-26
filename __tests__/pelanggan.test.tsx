@@ -291,13 +291,37 @@ describe('Mode Pelanggan UI (F02, F03, F04)', () => {
     });
 
     expect(
+      root.findByProps({ testID: 'tab-mitra-reservasi' }),
+    ).toBeTruthy();
+    expect(
       root.findByProps({ testID: 'tab-mitra-pengaturan' }),
     ).toBeTruthy();
+    await ReactTestRenderer.act(async () => {
+      root.findByProps({ testID: 'tab-mitra-pengaturan' }).props.onPress();
+    });
     expect(root.findByProps({ testID: 'segmen-meja' })).toBeTruthy();
     expect(root.findByProps({ testID: 'segmen-slot' })).toBeTruthy();
+    expect(root.findByProps({ testID: 'segmen-menu' })).toBeTruthy();
     expect(collectText(root)).toContain('Dapur Selat Laweyan');
 
-    // Ganti kembali ke akun Pelanggan melalui header-account-btn di MitraNavigator
+    // Ganti kembali ke Mode Pelanggan melalui modal-pindah-mode-btn di MitraNavigator
+    await ReactTestRenderer.act(async () => {
+      root.findByProps({ testID: 'header-account-btn' }).props.onPress();
+    });
+    await ReactTestRenderer.act(async () => {
+      await root.findByProps({ testID: 'modal-pindah-mode-btn' }).props.onPress();
+    });
+    expect(
+      root.findByProps({ testID: 'resto-card-resto-laweyan' }),
+    ).toBeTruthy();
+
+    // Kembali ke mode mitra via AkunScreen lalu ganti akun ke Siti
+    await ReactTestRenderer.act(async () => {
+      root.findByProps({ testID: 'tab-akun' }).props.onPress();
+    });
+    await ReactTestRenderer.act(async () => {
+      await root.findByProps({ testID: 'akun-pindah-mode-btn' }).props.onPress();
+    });
     await ReactTestRenderer.act(async () => {
       root.findByProps({ testID: 'header-account-btn' }).props.onPress();
     });
@@ -307,6 +331,44 @@ describe('Mode Pelanggan UI (F02, F03, F04)', () => {
     expect(
       root.findByProps({ testID: 'resto-card-resto-laweyan' }),
     ).toBeTruthy();
+
+    await ReactTestRenderer.act(async () => {
+      renderer.unmount();
+    });
+  });
+
+  test('F01 UI: Tab Daftar membedakan Pelanggan vs Mitra Restoran & langsung masuk mode Mitra', async () => {
+    const { renderer, repo } = await renderWithProvider(
+      <PelangganNavigator initialSplashMs={0} />,
+    );
+    const root = renderer.root;
+
+    await ReactTestRenderer.act(async () => {
+      root.findByProps({ testID: 'tab-akun' }).props.onPress();
+    });
+    await ReactTestRenderer.act(async () => {
+      root.findByProps({ testID: 'auth-tab-daftar' }).props.onPress();
+    });
+    await ReactTestRenderer.act(async () => {
+      root.findByProps({ testID: 'register-role-mitra' }).props.onPress();
+    });
+
+    await ReactTestRenderer.act(async () => {
+      root.findByProps({ testID: 'auth-nama-input' }).props.onChangeText('Andi Kusuma');
+      root.findByProps({ testID: 'auth-telp-input' }).props.onChangeText('081233334444');
+      root.findByProps({ testID: 'auth-email-input' }).props.onChangeText('andi@resto.id');
+      root.findByProps({ testID: 'auth-password-input' }).props.onChangeText('secret123');
+      root.findByProps({ testID: 'mitra-reg-nama-resto' }).props.onChangeText('Soto Segar Andi');
+      root.findByProps({ testID: 'mitra-reg-alamat' }).props.onChangeText('Jl. Adi Sucipto No. 12');
+    });
+
+    await ReactTestRenderer.act(async () => {
+      await root.findByProps({ testID: 'auth-submit-btn' }).props.onPress();
+    });
+
+    expect(repo.getSnapshot().sesiAktif?.modeAktif).toBe('MITRA');
+    expect(collectText(root)).toContain('Soto Segar Andi');
+    expect(root.findByProps({ testID: 'tab-mitra-reservasi' })).toBeTruthy();
 
     await ReactTestRenderer.act(async () => {
       renderer.unmount();

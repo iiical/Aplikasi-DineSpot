@@ -94,6 +94,7 @@ export function PermintaanMasukScreen({
     setErrorMsg(null);
     setInfoMsg(null);
     try {
+      await repo.hydrateFromAdapter();
       const hasil = await repo.prosesKedaluwarsa();
       if (hasil.jumlahKedaluwarsa > 0) {
         setInfoMsg(
@@ -257,12 +258,12 @@ export function PermintaanMasukScreen({
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: '#F7F4EF' },
+  container: { flex: 1, backgroundColor: '#F6F3EE' },
   content: { padding: 16, paddingBottom: 32 },
   summaryCard: {
     flexDirection: 'row',
-    backgroundColor: '#7C2D12',
-    borderRadius: 14,
+    backgroundColor: '#5C1B0E',
+    borderRadius: 16,
     paddingVertical: 14,
     marginBottom: 14,
   },
@@ -276,37 +277,37 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginBottom: 10,
   },
-  title: { fontSize: 20, fontWeight: '800', color: '#1C1917' },
+  title: { fontSize: 20, fontWeight: '900', color: '#181615' },
   refreshBtn: {
-    backgroundColor: '#FFF7ED',
+    backgroundColor: '#FDF2EE',
     borderWidth: 1,
-    borderColor: '#FDBA74',
+    borderColor: '#F3C6B8',
     borderRadius: 999,
     paddingHorizontal: 12,
     paddingVertical: 6,
   },
-  refreshText: { fontSize: 12, fontWeight: '700', color: '#9A3412' },
+  refreshText: { fontSize: 12, fontWeight: '700', color: '#8C2D19' },
   filterRow: { gap: 8, paddingBottom: 12 },
   filterChip: {
     paddingHorizontal: 12,
     paddingVertical: 7,
     borderRadius: 999,
     borderWidth: 1,
-    borderColor: '#D6D3D1',
+    borderColor: '#E7E2DA',
     backgroundColor: '#FFFFFF',
   },
-  filterChipActive: { backgroundColor: '#9A3412', borderColor: '#9A3412' },
-  filterChipText: { fontSize: 12, fontWeight: '600', color: '#44403C' },
+  filterChipActive: { backgroundColor: '#8C2D19', borderColor: '#8C2D19' },
+  filterChipText: { fontSize: 12, fontWeight: '600', color: '#6B6560' },
   filterChipTextActive: { color: '#FFFFFF' },
   card: {
     backgroundColor: '#FFFFFF',
-    borderRadius: 14,
+    borderRadius: 16,
     padding: 14,
     borderWidth: 1,
-    borderColor: '#E7E5E4',
+    borderColor: '#F1EDE6',
     marginBottom: 10,
   },
-  cardMenunggu: { borderColor: '#FDE68A', borderLeftWidth: 4 },
+  cardMenunggu: { borderColor: '#FCD34D', borderLeftWidth: 4 },
   cardTop: {
     flexDirection: 'row',
     justifyContent: 'space-between',
@@ -314,24 +315,24 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   cardTitleWrap: { flex: 1 },
-  nama: { fontSize: 16, fontWeight: '800', color: '#1C1917' },
-  kode: { fontSize: 12, fontWeight: '600', color: '#78716C', marginTop: 2 },
+  nama: { fontSize: 16, fontWeight: '800', color: '#181615' },
+  kode: { fontSize: 12, fontWeight: '600', color: '#6B6560', marginTop: 2 },
   metaRow: {
     flexDirection: 'row',
     marginTop: 12,
     paddingTop: 12,
     borderTopWidth: 1,
-    borderTopColor: '#F5F5F4',
+    borderTopColor: '#F1EDE6',
   },
   metaItem: { flex: 1 },
   metaItemWide: { flex: 1.6 },
-  metaValue: { fontSize: 14, fontWeight: '800', color: '#1C1917' },
-  metaLabel: { fontSize: 11, color: '#78716C', marginTop: 1 },
+  metaValue: { fontSize: 14, fontWeight: '800', color: '#181615' },
+  metaLabel: { fontSize: 11, color: '#6B6560', marginTop: 1 },
   catatan: {
     marginTop: 10,
     fontSize: 12,
-    color: '#57534E',
-    backgroundColor: '#FAF5F0',
+    color: '#6B6560',
+    backgroundColor: '#FAF8F5',
     borderRadius: 8,
     paddingHorizontal: 10,
     paddingVertical: 6,
@@ -347,5 +348,5 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
   },
   deadlineText: { fontSize: 12, fontWeight: '600', color: '#B45309' },
-  openText: { fontSize: 12, fontWeight: '800', color: '#9A3412' },
+  openText: { fontSize: 12, fontWeight: '800', color: '#8C2D19' },
 });

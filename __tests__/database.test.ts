@@ -223,4 +223,58 @@ describe('DineSpot InMemory Database & Business Rules', () => {
     );
     expect(repoB.getSnapshot().sesiAktif?.email).toBe('budi@dinespot.id');
   });
+
+  test('daftarMitra membuat akun mitra + restoran baru, dan Mitra dapat kelola menu & foto', async () => {
+    const repo = createDineSpotRepo({ baseDate: BASE_DATE });
+
+    const sesiMitra = await repo.daftarMitra({
+      nama: 'Sari Wulandari',
+      email: 'sari@dinespot.id',
+      password: 'password123',
+      noTelepon: '081277776666',
+      namaRestoran: 'Warung Selat Mbak Sari',
+      kategori: 'Masakan Jawa',
+      alamat: 'Jl. Honggowongso No. 18',
+      kecamatan: 'Serengan',
+      jamBuka: '10:00',
+      jamTutup: '21:00',
+    });
+
+    expect(sesiMitra.modeAktif).toBe('MITRA');
+    expect(sesiMitra.peranTersedia).toEqual(
+      expect.arrayContaining(['PELANGGAN', 'MITRA']),
+    );
+    expect(sesiMitra.restoranMitraIds).toHaveLength(1);
+
+    const restoId = sesiMitra.restoranMitraIds[0];
+    const resto = repo.getRestoranById(restoId);
+    expect(resto?.nama).toBe('Warung Selat Mbak Sari');
+
+    const updatedResto = await repo.ubahProfilRestoran(restoId, {
+      fotoUrl: 'https://example.com/resto.jpg',
+    });
+    expect(updatedResto.fotoUrl).toBe('https://example.com/resto.jpg');
+
+    const menuBaru = await repo.tambahMenu({
+      restoranId: restoId,
+      nama: 'Selat Lidah Spesial',
+      kategori: 'Makanan Utama',
+      harga: 38000,
+      rekomendasi: true,
+    });
+    expect(menuBaru.tersedia).toBe(true);
+
+    const menuDiubah = await repo.ubahMenu(menuBaru.id, {
+      nama: 'Selat Lidah Solo',
+      kategori: 'Makanan Utama',
+      harga: 40000,
+      rekomendasi: false,
+    });
+    expect(menuDiubah.nama).toBe('Selat Lidah Solo');
+    expect(menuDiubah.harga).toBe(40000);
+
+    const menuHabis = await repo.ubahStatusMenu(menuBaru.id, false);
+    expect(menuHabis.tersedia).toBe(false);
+    expect(repo.getMenuByRestoran(restoId, true)).toHaveLength(0);
+  });
 });

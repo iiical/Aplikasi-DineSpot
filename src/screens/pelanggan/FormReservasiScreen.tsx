@@ -73,6 +73,13 @@ export function FormReservasiScreen({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [repo, restoranId, snapshot.version]);
 
+  const maxKapasitasRestoran = useMemo(() => {
+    return repo
+      .getMejaByRestoran(restoranId, true)
+      .reduce((max, m) => Math.max(max, m.kapasitas), 0);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [repo, restoranId, snapshot.version]);
+
   const futureOpenSlots = useMemo(() => {
     const nowMs = Date.now();
     return allSlots.filter(
@@ -126,6 +133,7 @@ export function FormReservasiScreen({
     setIsRefreshing(true);
     setErrorMsg(null);
     try {
+      await repo.hydrateFromAdapter();
       await repo.prosesKedaluwarsa();
     } catch (err) {
       setErrorMsg(extractErrorMessage(err));
@@ -147,6 +155,7 @@ export function FormReservasiScreen({
 
     if (!snapshot.sesiAktif) {
       setErrorMsg('Masuk terlebih dahulu untuk mengirim reservasi.');
+      onRequestLogin();
       return;
     }
 
@@ -308,7 +317,11 @@ export function FormReservasiScreen({
             <View style={styles.guestInlineRow}>
               <View>
                 <Text style={styles.sectionLabelInline}>Jumlah Tamu</Text>
-                <Text style={styles.sectionHint}>Min. 1 orang</Text>
+                <Text style={styles.sectionHint}>
+                  {maxKapasitasRestoran > 0
+                    ? `Min. 1 · maks. ${maxKapasitasRestoran} tamu/meja`
+                    : 'Min. 1 orang'}
+                </Text>
               </View>
               <View style={styles.guestControls}>
                 <TouchableOpacity
@@ -359,6 +372,12 @@ export function FormReservasiScreen({
                       style={[styles.dateChip, active && styles.dateChipActive]}
                       onPress={() => {
                         setSelectedTanggal(tgl);
+                        if (
+                          selectedSlotInfo &&
+                          selectedSlotInfo.slot.tanggal !== tgl
+                        ) {
+                          setSelectedSlotId('');
+                        }
                         setErrorMsg(null);
                         setShowAlternatives(false);
                       }}>
@@ -374,6 +393,11 @@ export function FormReservasiScreen({
                 })}
               </ScrollView>
             )}
+            {selectedSlotInfo ? (
+              <Text style={styles.slotDeadlineHint}>
+                Restoran mengonfirmasi dalam {selectedSlotInfo.slot.batasKonfirmasiMenit} menit sebelum otomatis kedaluwarsa.
+              </Text>
+            ) : null}
           </View>
 
           <View style={styles.card}>
@@ -441,6 +465,11 @@ export function FormReservasiScreen({
                 })}
               </View>
             )}
+            {selectedSlotInfo ? (
+              <Text style={styles.slotDeadlineHint}>
+                Restoran mengonfirmasi dalam {selectedSlotInfo.slot.batasKonfirmasiMenit} menit sebelum otomatis kedaluwarsa.
+              </Text>
+            ) : null}
           </View>
 
           <View style={styles.card}>
@@ -788,6 +817,12 @@ const styles = StyleSheet.create({
   slotBadgeFull: {
     backgroundColor: COLORS.errorBg,
     color: COLORS.errorText,
+  },
+  slotDeadlineHint: {
+    marginTop: 10,
+    fontSize: 12,
+    color: COLORS.textSecondary,
+    lineHeight: 17,
   },
   noteHeader: {
     flexDirection: 'row',

@@ -2,10 +2,12 @@ import React, { useState } from 'react';
 import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { EmptyState } from '../../components/StateViews';
 import { useDineSpot } from '../../context/DineSpotContext';
+import { COLORS, SHADOW_SM } from '../../theme/tokens';
 import { MejaManager } from './MejaManager';
+import { MenuManager } from './MenuManager';
 import { SlotManager } from './SlotManager';
 
-type Segmen = 'meja' | 'slot';
+type Segmen = 'meja' | 'slot' | 'menu';
 
 interface PengaturanMejaSlotScreenProps {
   restoranId: string;
@@ -36,9 +38,9 @@ export function PengaturanMejaSlotScreen({
       contentContainerStyle={styles.content}
       keyboardShouldPersistTaps="handled">
       <View style={styles.headerCard}>
-        <Text style={styles.title}>Pengaturan Meja & Slot</Text>
+        <Text style={styles.title}>Kelola Restoran</Text>
         <Text style={styles.subtitle}>
-          {restoran.nama} · Buka {restoran.jamBuka} - {restoran.jamTutup} WIB
+          {restoran.nama} · Buka {restoran.jamBuka} – {restoran.jamTutup} WIB
         </Text>
 
         <View style={styles.segmentRow}>
@@ -66,13 +68,27 @@ export function PengaturanMejaSlotScreen({
               Slot Waktu
             </Text>
           </TouchableOpacity>
+          <TouchableOpacity
+            testID="segmen-menu"
+            style={[styles.segmentBtn, segmen === 'menu' && styles.segmentActive]}
+            onPress={() => setSegmen('menu')}>
+            <Text
+              style={[
+                styles.segmentText,
+                segmen === 'menu' && styles.segmentTextActive,
+              ]}>
+              Menu & Foto
+            </Text>
+          </TouchableOpacity>
         </View>
       </View>
 
       {segmen === 'meja' ? (
         <MejaManager restoranId={restoranId} />
-      ) : (
+      ) : segmen === 'slot' ? (
         <SlotManager restoranId={restoranId} />
+      ) : (
+        <MenuManager restoranId={restoranId} />
       )}
     </ScrollView>
   );
@@ -81,34 +97,35 @@ export function PengaturanMejaSlotScreen({
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#F7F4EF',
+    backgroundColor: COLORS.bgCanvas,
   },
   content: {
     padding: 16,
     paddingBottom: 32,
   },
   headerCard: {
-    backgroundColor: '#FFFFFF',
-    borderRadius: 16,
+    backgroundColor: COLORS.surface,
+    borderRadius: 18,
     padding: 16,
     borderWidth: 1,
-    borderColor: '#E7E5E4',
+    borderColor: COLORS.borderLight,
     marginBottom: 14,
+    ...SHADOW_SM,
   },
   title: {
     fontSize: 20,
-    fontWeight: '800',
-    color: '#1C1917',
+    fontWeight: '900',
+    color: COLORS.textPrimary,
   },
   subtitle: {
     fontSize: 13,
-    color: '#57534E',
+    color: COLORS.textSecondary,
     marginTop: 2,
   },
   segmentRow: {
     flexDirection: 'row',
-    backgroundColor: '#F5F5F4',
-    borderRadius: 10,
+    backgroundColor: COLORS.surfaceMuted,
+    borderRadius: 12,
     padding: 4,
     marginTop: 14,
   },
@@ -116,17 +133,19 @@ const styles = StyleSheet.create({
     flex: 1,
     paddingVertical: 8,
     alignItems: 'center',
-    borderRadius: 8,
+    borderRadius: 9,
   },
   segmentActive: {
-    backgroundColor: '#FFFFFF',
+    backgroundColor: COLORS.surface,
+    ...SHADOW_SM,
   },
   segmentText: {
-    fontSize: 13,
+    fontSize: 12,
     fontWeight: '600',
-    color: '#78716C',
+    color: COLORS.textSecondary,
   },
   segmentTextActive: {
-    color: '#9A3412',
+    color: COLORS.primary,
+    fontWeight: '800',
   },
 });
