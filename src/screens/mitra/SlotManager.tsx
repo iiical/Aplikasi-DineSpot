@@ -9,6 +9,7 @@ import {
 } from 'react-native';
 import { EmptyState, FeedbackBanner } from '../../components/StateViews';
 import { useDineSpot } from '../../context/DineSpotContext';
+import { FONTS } from '../../theme/tokens';
 import { formatWibDate } from '../../core/time';
 import { InfoKetersediaanSlot } from '../../data/models';
 import {
@@ -413,8 +414,8 @@ const styles = StyleSheet.create({
   },
   addBtnText: {
     color: '#FFFFFF',
+    fontFamily: FONTS.extraBold,
     fontSize: 14,
-    fontWeight: '800',
   },
   filterRow: {
     gap: 8,
@@ -433,8 +434,8 @@ const styles = StyleSheet.create({
     borderColor: '#9A3412',
   },
   filterChipText: {
+    fontFamily: FONTS.semiBold,
     fontSize: 12,
-    fontWeight: '600',
     color: '#44403C',
   },
   filterChipTextActive: {
@@ -462,13 +463,13 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   cardDate: {
+    fontFamily: FONTS.semiBold,
     fontSize: 12,
-    fontWeight: '600',
     color: '#78716C',
   },
   cardTime: {
+    fontFamily: FONTS.extraBold,
     fontSize: 17,
-    fontWeight: '800',
     color: '#1C1917',
     marginTop: 2,
   },
@@ -479,8 +480,8 @@ const styles = StyleSheet.create({
     paddingVertical: 4,
   },
   badgeText: {
+    fontFamily: FONTS.bold,
     fontSize: 11,
-    fontWeight: '700',
   },
   badgeOpen: {
     backgroundColor: '#DCFCE7',
@@ -514,11 +515,12 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   metaValue: {
+    fontFamily: FONTS.extraBold,
     fontSize: 15,
-    fontWeight: '800',
     color: '#1C1917',
   },
   metaLabel: {
+    fontFamily: FONTS.regular,
     fontSize: 11,
     color: '#78716C',
     marginTop: 1,
@@ -539,8 +541,8 @@ const styles = StyleSheet.create({
     backgroundColor: '#ECFDF5',
   },
   toggleBtnText: {
+    fontFamily: FONTS.bold,
     fontSize: 13,
-    fontWeight: '700',
   },
   toggleTextClose: {
     color: '#991B1B',
@@ -567,8 +569,8 @@ const styles = StyleSheet.create({
     borderColor: '#9A3412',
   },
   quickChipText: {
+    fontFamily: FONTS.semiBold,
     fontSize: 12,
-    fontWeight: '600',
     color: '#44403C',
   },
   quickChipTextActive: {
@@ -582,6 +584,7 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   openHours: {
+    fontFamily: FONTS.regular,
     fontSize: 12,
     color: '#78716C',
     lineHeight: 17,
@@ -601,7 +604,7 @@ const styles = StyleSheet.create({
   },
   saveBtnText: {
     color: '#FFFFFF',
+    fontFamily: FONTS.extraBold,
     fontSize: 15,
-    fontWeight: '800',
   },
 });

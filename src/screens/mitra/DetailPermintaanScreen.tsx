@@ -14,6 +14,7 @@ import {
   StatusBadge,
 } from '../../components/StateViews';
 import { useDineSpot } from '../../context/DineSpotContext';
+import { FONTS } from '../../theme/tokens';
 import {
   extractErrorMessage,
   formatJamSlotWib,
@@ -386,8 +387,8 @@ const styles = StyleSheet.create({
   topBarTitle: {
     flex: 1,
     textAlign: 'center',
+    fontFamily: FONTS.extraBold,
     fontSize: 15,
-    fontWeight: '800',
     color: '#1C1917',
   },
   topBarSpacer: { width: 36 },
@@ -407,8 +408,8 @@ const styles = StyleSheet.create({
     alignItems: 'flex-start',
     gap: 8,
   },
-  nama: { fontSize: 18, fontWeight: '800', color: '#1C1917' },
-  sub: { fontSize: 12, color: '#78716C', marginTop: 2 },
+  nama: { fontSize: 18, fontFamily: FONTS.extraBold, color: '#1C1917' },
+  sub: { fontFamily: FONTS.regular, fontSize: 12, color: '#78716C', marginTop: 2 },
   divider: { height: 1, backgroundColor: '#F5F5F4', marginVertical: 14 },
   row: {
     flexDirection: 'row',
@@ -418,8 +419,8 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   rowLast: { borderBottomWidth: 0, paddingBottom: 0 },
-  label: { width: 70, fontSize: 12, fontWeight: '700', color: '#A8A29E' },
-  value: { flex: 1, fontSize: 13, fontWeight: '600', color: '#1C1917' },
+  label: { width: 70, fontSize: 12, fontFamily: FONTS.bold, color: '#A8A29E' },
+  value: { flex: 1, fontSize: 13, fontFamily: FONTS.semiBold, color: '#1C1917' },
   availBox: {
     backgroundColor: '#ECFDF5',
     borderWidth: 1,
@@ -429,9 +430,9 @@ const styles = StyleSheet.create({
     marginBottom: 12,
   },
   availBoxWarn: { backgroundColor: '#FFFBEB', borderColor: '#FCD34D' },
-  availTitle: { fontSize: 13, fontWeight: '800', color: '#166534' },
+  availTitle: { fontSize: 13, fontFamily: FONTS.extraBold, color: '#166534' },
   availTitleWarn: { color: '#B45309' },
-  availText: { fontSize: 12, color: '#166534', marginTop: 2 },
+  availText: { fontFamily: FONTS.regular, fontSize: 12, color: '#166534', marginTop: 2 },
   actionRow: { flexDirection: 'row', gap: 10, marginTop: 4 },
   tolakBtn: {
     flex: 1,
@@ -442,7 +443,7 @@ const styles = StyleSheet.create({
     paddingVertical: 14,
     alignItems: 'center',
   },
-  tolakText: { color: '#991B1B', fontSize: 15, fontWeight: '800' },
+  tolakText: { color: '#991B1B', fontSize: 15, fontFamily: FONTS.extraBold },
   terimaBtn: {
     flex: 1.4,
     backgroundColor: '#9A3412',
@@ -450,17 +451,18 @@ const styles = StyleSheet.create({
     paddingVertical: 14,
     alignItems: 'center',
   },
-  terimaText: { color: '#FFFFFF', fontSize: 15, fontWeight: '800' },
+  terimaText: { color: '#FFFFFF', fontSize: 15, fontFamily: FONTS.extraBold },
   btnDisabled: { opacity: 0.6 },
   finalNote: {
     textAlign: 'center',
+    fontFamily: FONTS.regular,
     fontSize: 12,
     color: '#78716C',
     marginTop: 4,
   },
   formLabel: {
+    fontFamily: FONTS.semiBold,
     fontSize: 13,
-    fontWeight: '600',
     color: '#44403C',
     marginBottom: 8,
   },

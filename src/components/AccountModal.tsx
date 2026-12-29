@@ -9,7 +9,7 @@ import {
 } from 'react-native';
 import { useDineSpot } from '../context/DineSpotContext';
 import { DEMO_DEFAULT_PASSWORD } from '../data/seedData';
-import { COLORS } from '../theme/tokens';
+import { COLORS, FONTS } from '../theme/tokens';
 import { extractErrorMessage } from '../utils/formatters';
 import { AuthSheetContent, DEMO_ACCOUNTS } from './AuthSheetContent';
 import { FeedbackBanner } from './StateViews';
@@ -193,8 +193,8 @@ const styles = StyleSheet.create({
     marginBottom: 14,
   },
   title: {
+    fontFamily: FONTS.extraBold,
     fontSize: 18,
-    fontWeight: '800',
     color: COLORS.textPrimary,
   },
   closeBtn: {
@@ -202,8 +202,8 @@ const styles = StyleSheet.create({
     paddingVertical: 4,
   },
   closeText: {
+    fontFamily: FONTS.bold,
     fontSize: 14,
-    fontWeight: '700',
     color: COLORS.primary,
   },
   profileBox: {
@@ -215,11 +215,12 @@ const styles = StyleSheet.create({
     marginBottom: 12,
   },
   profileName: {
+    fontFamily: FONTS.extraBold,
     fontSize: 16,
-    fontWeight: '800',
     color: COLORS.textPrimary,
   },
   profileEmail: {
+    fontFamily: FONTS.regular,
     fontSize: 12,
     color: COLORS.textSecondary,
     marginTop: 2,
@@ -233,8 +234,8 @@ const styles = StyleSheet.create({
     borderRadius: 999,
   },
   rolePillText: {
+    fontFamily: FONTS.bold,
     fontSize: 11,
-    fontWeight: '700',
     color: COLORS.primary,
   },
   modeSwitchBtn: {
@@ -245,13 +246,13 @@ const styles = StyleSheet.create({
     marginBottom: 14,
   },
   modeSwitchText: {
+    fontFamily: FONTS.bold,
     fontSize: 13,
-    fontWeight: '700',
     color: '#FFFFFF',
   },
   switchTitle: {
+    fontFamily: FONTS.bold,
     fontSize: 12,
-    fontWeight: '700',
     color: COLORS.textSecondary,
     marginBottom: 8,
   },
@@ -271,17 +272,18 @@ const styles = StyleSheet.create({
     borderColor: COLORS.primaryBorder,
   },
   switchName: {
+    fontFamily: FONTS.bold,
     fontSize: 13,
-    fontWeight: '700',
     color: COLORS.textPrimary,
   },
   switchRole: {
+    fontFamily: FONTS.regular,
     fontSize: 11,
     color: COLORS.textSecondary,
   },
   switchAction: {
+    fontFamily: FONTS.bold,
     fontSize: 12,
-    fontWeight: '700',
     color: COLORS.primary,
   },
   logoutBtn: {
@@ -294,8 +296,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   logoutText: {
+    fontFamily: FONTS.bold,
     fontSize: 14,
-    fontWeight: '700',
     color: COLORS.errorText,
   },
 });

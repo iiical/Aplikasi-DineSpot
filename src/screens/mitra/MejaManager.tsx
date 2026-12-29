@@ -8,6 +8,7 @@ import {
 } from 'react-native';
 import { EmptyState, FeedbackBanner } from '../../components/StateViews';
 import { useDineSpot } from '../../context/DineSpotContext';
+import { FONTS } from '../../theme/tokens';
 import { Meja } from '../../data/models';
 import { extractErrorMessage } from '../../utils/formatters';
 import { ChipGroup, Field, FormSheet } from './MitraFormSheet';
@@ -319,11 +320,12 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   summaryValue: {
+    fontFamily: FONTS.extraBold,
     fontSize: 22,
-    fontWeight: '800',
     color: '#FFFFFF',
   },
   summaryLabel: {
+    fontFamily: FONTS.regular,
     fontSize: 12,
     color: '#FFEDD5',
     marginTop: 2,
@@ -341,8 +343,8 @@ const styles = StyleSheet.create({
   },
   addBtnText: {
     color: '#FFFFFF',
+    fontFamily: FONTS.extraBold,
     fontSize: 14,
-    fontWeight: '800',
   },
   card: {
     backgroundColor: '#FFFFFF',
@@ -372,13 +374,13 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   capacityNumber: {
+    fontFamily: FONTS.extraBold,
     fontSize: 22,
-    fontWeight: '800',
     color: '#9A3412',
   },
   capacityUnit: {
+    fontFamily: FONTS.semiBold,
     fontSize: 11,
-    fontWeight: '600',
     color: '#9A3412',
     marginTop: -2,
   },
@@ -391,8 +393,8 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   kodeMeja: {
+    fontFamily: FONTS.extraBold,
     fontSize: 17,
-    fontWeight: '800',
     color: '#1C1917',
   },
   areaBadge: {
@@ -401,12 +403,12 @@ const styles = StyleSheet.create({
     borderRadius: 6,
   },
   areaBadgeText: {
+    fontFamily: FONTS.bold,
     fontSize: 11,
-    fontWeight: '700',
   },
   statusText: {
+    fontFamily: FONTS.semiBold,
     fontSize: 12,
-    fontWeight: '600',
     marginTop: 4,
   },
   statusOn: {
@@ -431,8 +433,8 @@ const styles = StyleSheet.create({
   },
   secondaryBtnText: {
     color: '#9A3412',
+    fontFamily: FONTS.bold,
     fontSize: 13,
-    fontWeight: '700',
   },
   toggleBtn: {
     flex: 1,
@@ -450,8 +452,8 @@ const styles = StyleSheet.create({
     backgroundColor: '#ECFDF5',
   },
   toggleBtnText: {
+    fontFamily: FONTS.bold,
     fontSize: 13,
-    fontWeight: '700',
   },
   toggleTextOff: {
     color: '#991B1B',
@@ -460,8 +462,8 @@ const styles = StyleSheet.create({
     color: '#166534',
   },
   formLabel: {
+    fontFamily: FONTS.semiBold,
     fontSize: 13,
-    fontWeight: '600',
     color: '#44403C',
     marginBottom: 8,
   },
@@ -478,7 +480,7 @@ const styles = StyleSheet.create({
   },
   saveBtnText: {
     color: '#FFFFFF',
+    fontFamily: FONTS.extraBold,
     fontSize: 15,
-    fontWeight: '800',
   },
 });

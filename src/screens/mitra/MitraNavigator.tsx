@@ -15,7 +15,7 @@ import {
 } from '../../components/Icons';
 import { EmptyState } from '../../components/StateViews';
 import { useDineSpotSnapshot } from '../../context/DineSpotContext';
-import { COLORS } from '../../theme/tokens';
+import { COLORS, FONTS } from '../../theme/tokens';
 import { CheckinMitraScreen } from './CheckinMitraScreen';
 import { PengaturanMejaSlotScreen } from './PengaturanMejaSlotScreen';
 import { ReservasiMitraScreen } from './ReservasiMitraScreen';
@@ -207,8 +207,8 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   brand: {
+    fontFamily: FONTS.extraBold,
     fontSize: 20,
-    fontWeight: '900',
     color: COLORS.primary,
     letterSpacing: 0.2,
   },
@@ -221,13 +221,13 @@ const styles = StyleSheet.create({
     borderRadius: 999,
   },
   mitraTagText: {
+    fontFamily: FONTS.extraBold,
     fontSize: 10,
-    fontWeight: '800',
     color: COLORS.primary,
   },
   brandSub: {
+    fontFamily: FONTS.semiBold,
     fontSize: 11,
-    fontWeight: '600',
     color: COLORS.textSecondary,
     marginTop: 1,
   },
@@ -241,8 +241,8 @@ const styles = StyleSheet.create({
     paddingVertical: 6,
   },
   accountPillText: {
+    fontFamily: FONTS.bold,
     fontSize: 12,
-    fontWeight: '700',
     color: COLORS.primary,
   },
   restoBar: {
@@ -268,8 +268,8 @@ const styles = StyleSheet.create({
     borderColor: COLORS.primaryDark,
   },
   restoChipText: {
+    fontFamily: FONTS.semiBold,
     fontSize: 12,
-    fontWeight: '600',
     color: COLORS.textSecondary,
   },
   restoChipTextActive: {
@@ -299,13 +299,13 @@ const styles = StyleSheet.create({
     position: 'relative',
   },
   tabLabel: {
+    fontFamily: FONTS.semiBold,
     fontSize: 11,
-    fontWeight: '600',
     color: COLORS.textSecondary,
   },
   tabLabelActive: {
     color: COLORS.primary,
-    fontWeight: '800',
+    fontFamily: FONTS.extraBold,
   },
   badge: {
     position: 'absolute',
@@ -320,8 +320,8 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   badgeText: {
+    fontFamily: FONTS.extraBold,
     fontSize: 9,
-    fontWeight: '800',
     color: '#FFFFFF',
   },
 });

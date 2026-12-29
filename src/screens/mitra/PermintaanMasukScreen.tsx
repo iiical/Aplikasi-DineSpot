@@ -13,6 +13,7 @@ import {
   StatusBadge,
 } from '../../components/StateViews';
 import { useDineSpot } from '../../context/DineSpotContext';
+import { FONTS } from '../../theme/tokens';
 import { parseWibDateTimeMs } from '../../core/time';
 import { Reservasi, StatusReservasi } from '../../data/models';
 import {
@@ -268,8 +269,8 @@ const styles = StyleSheet.create({
     marginBottom: 14,
   },
   summaryItem: { flex: 1, alignItems: 'center' },
-  summaryValue: { fontSize: 22, fontWeight: '800', color: '#FFFFFF' },
-  summaryLabel: { fontSize: 12, color: '#FFEDD5', marginTop: 2 },
+  summaryValue: { fontSize: 22, fontFamily: FONTS.extraBold, color: '#FFFFFF' },
+  summaryLabel: { fontFamily: FONTS.regular, fontSize: 12, color: '#FFEDD5', marginTop: 2 },
   summaryDivider: { width: 1, backgroundColor: 'rgba(255,255,255,0.2)' },
   headerRow: {
     flexDirection: 'row',
@@ -277,7 +278,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginBottom: 10,
   },
-  title: { fontSize: 20, fontWeight: '900', color: '#181615' },
+  title: { fontSize: 20, fontFamily: FONTS.extraBold, color: '#181615' },
   refreshBtn: {
     backgroundColor: '#FDF2EE',
     borderWidth: 1,
@@ -286,7 +287,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 6,
   },
-  refreshText: { fontSize: 12, fontWeight: '700', color: '#8C2D19' },
+  refreshText: { fontSize: 12, fontFamily: FONTS.bold, color: '#8C2D19' },
   filterRow: { gap: 8, paddingBottom: 12 },
   filterChip: {
     paddingHorizontal: 12,
@@ -297,7 +298,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#FFFFFF',
   },
   filterChipActive: { backgroundColor: '#8C2D19', borderColor: '#8C2D19' },
-  filterChipText: { fontSize: 12, fontWeight: '600', color: '#6B6560' },
+  filterChipText: { fontSize: 12, fontFamily: FONTS.semiBold, color: '#6B6560' },
   filterChipTextActive: { color: '#FFFFFF' },
   card: {
     backgroundColor: '#FFFFFF',
@@ -315,8 +316,8 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   cardTitleWrap: { flex: 1 },
-  nama: { fontSize: 16, fontWeight: '800', color: '#181615' },
-  kode: { fontSize: 12, fontWeight: '600', color: '#6B6560', marginTop: 2 },
+  nama: { fontSize: 16, fontFamily: FONTS.extraBold, color: '#181615' },
+  kode: { fontSize: 12, fontFamily: FONTS.semiBold, color: '#6B6560', marginTop: 2 },
   metaRow: {
     flexDirection: 'row',
     marginTop: 12,
@@ -326,10 +327,11 @@ const styles = StyleSheet.create({
   },
   metaItem: { flex: 1 },
   metaItemWide: { flex: 1.6 },
-  metaValue: { fontSize: 14, fontWeight: '800', color: '#181615' },
-  metaLabel: { fontSize: 11, color: '#6B6560', marginTop: 1 },
+  metaValue: { fontSize: 14, fontFamily: FONTS.extraBold, color: '#181615' },
+  metaLabel: { fontFamily: FONTS.regular, fontSize: 11, color: '#6B6560', marginTop: 1 },
   catatan: {
     marginTop: 10,
+    fontFamily: FONTS.regular,
     fontSize: 12,
     color: '#6B6560',
     backgroundColor: '#FAF8F5',
@@ -347,6 +349,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 8,
   },
-  deadlineText: { fontSize: 12, fontWeight: '600', color: '#B45309' },
-  openText: { fontSize: 12, fontWeight: '800', color: '#8C2D19' },
+  deadlineText: { fontSize: 12, fontFamily: FONTS.semiBold, color: '#B45309' },
+  openText: { fontSize: 12, fontFamily: FONTS.extraBold, color: '#8C2D19' },
 });

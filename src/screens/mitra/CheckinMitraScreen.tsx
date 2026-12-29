@@ -14,6 +14,7 @@ import {
   StatusBadge,
 } from '../../components/StateViews';
 import { useDineSpot } from '../../context/DineSpotContext';
+import { FONTS } from '../../theme/tokens';
 import { parseWibDateTimeMs } from '../../core/time';
 import { Reservasi, Slot } from '../../data/models';
 import {
@@ -414,8 +415,9 @@ const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: '#F7F4EF' },
   content: { padding: 16, paddingBottom: 32 },
   flex1: { flex: 1 },
-  title: { fontSize: 20, fontWeight: '800', color: '#1C1917' },
+  title: { fontSize: 20, fontFamily: FONTS.extraBold, color: '#1C1917' },
   subtitle: {
+    fontFamily: FONTS.regular,
     fontSize: 13,
     color: '#57534E',
     lineHeight: 18,
@@ -431,8 +433,8 @@ const styles = StyleSheet.create({
     marginBottom: 12,
   },
   label: {
+    fontFamily: FONTS.semiBold,
     fontSize: 13,
-    fontWeight: '600',
     color: '#44403C',
     marginBottom: 6,
   },
@@ -444,8 +446,8 @@ const styles = StyleSheet.create({
     borderRadius: 10,
     paddingHorizontal: 12,
     paddingVertical: 10,
+    fontFamily: FONTS.bold,
     fontSize: 16,
-    fontWeight: '700',
     letterSpacing: 1.5,
     color: '#1C1917',
     backgroundColor: '#FFFFFF',
@@ -457,7 +459,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  searchBtnText: { color: '#FFFFFF', fontSize: 14, fontWeight: '800' },
+  searchBtnText: { color: '#FFFFFF', fontSize: 14, fontFamily: FONTS.extraBold },
   card: {
     backgroundColor: '#FFFFFF',
     borderRadius: 16,
@@ -472,8 +474,8 @@ const styles = StyleSheet.create({
     alignItems: 'flex-start',
     gap: 8,
   },
-  nama: { fontSize: 18, fontWeight: '800', color: '#1C1917' },
-  sub: { fontSize: 12, color: '#78716C', marginTop: 2 },
+  nama: { fontSize: 18, fontFamily: FONTS.extraBold, color: '#1C1917' },
+  sub: { fontFamily: FONTS.regular, fontSize: 12, color: '#78716C', marginTop: 2 },
   divider: { height: 1, backgroundColor: '#F5F5F4', marginVertical: 14 },
   row: {
     flexDirection: 'row',
@@ -483,8 +485,8 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   rowLast: { borderBottomWidth: 0, paddingBottom: 0 },
-  rowLabel: { width: 70, fontSize: 12, fontWeight: '700', color: '#A8A29E' },
-  rowValue: { flex: 1, fontSize: 13, fontWeight: '600', color: '#1C1917' },
+  rowLabel: { width: 70, fontSize: 12, fontFamily: FONTS.bold, color: '#A8A29E' },
+  rowValue: { flex: 1, fontSize: 13, fontFamily: FONTS.semiBold, color: '#1C1917' },
   catatBtn: {
     backgroundColor: '#9A3412',
     borderRadius: 12,
@@ -492,7 +494,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginTop: 4,
   },
-  catatBtnText: { color: '#FFFFFF', fontSize: 15, fontWeight: '800' },
+  catatBtnText: { color: '#FFFFFF', fontSize: 15, fontFamily: FONTS.extraBold },
   btnDisabled: { opacity: 0.5 },
   resetBtn: {
     marginTop: 10,
@@ -503,17 +505,18 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     alignItems: 'center',
   },
-  resetBtnText: { fontSize: 14, fontWeight: '700', color: '#9A3412' },
+  resetBtnText: { fontSize: 14, fontFamily: FONTS.bold, color: '#9A3412' },
   finalNote: {
     textAlign: 'center',
+    fontFamily: FONTS.regular,
     fontSize: 12,
     color: '#78716C',
     marginBottom: 6,
   },
   listSection: { marginTop: 6 },
   sectionTitle: {
+    fontFamily: FONTS.extraBold,
     fontSize: 15,
-    fontWeight: '800',
     color: '#1C1917',
     marginBottom: 8,
   },
@@ -528,11 +531,11 @@ const styles = StyleSheet.create({
     padding: 12,
     marginBottom: 8,
   },
-  shortcutName: { fontSize: 14, fontWeight: '800', color: '#1C1917' },
-  shortcutMeta: { fontSize: 12, color: '#78716C', marginTop: 2 },
+  shortcutName: { fontSize: 14, fontFamily: FONTS.extraBold, color: '#1C1917' },
+  shortcutMeta: { fontFamily: FONTS.regular, fontSize: 12, color: '#78716C', marginTop: 2 },
   shortcutCode: {
+    fontFamily: FONTS.extraBold,
     fontSize: 13,
-    fontWeight: '800',
     color: '#9A3412',
     letterSpacing: 1,
   },

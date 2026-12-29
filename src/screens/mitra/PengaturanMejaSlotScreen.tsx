@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { EmptyState } from '../../components/StateViews';
 import { useDineSpot } from '../../context/DineSpotContext';
-import { COLORS, SHADOW_SM } from '../../theme/tokens';
+import { COLORS, FONTS, SHADOW_SM } from '../../theme/tokens';
 import { MejaManager } from './MejaManager';
 import { MenuManager } from './MenuManager';
 import { SlotManager } from './SlotManager';
@@ -113,11 +113,12 @@ const styles = StyleSheet.create({
     ...SHADOW_SM,
   },
   title: {
+    fontFamily: FONTS.extraBold,
     fontSize: 20,
-    fontWeight: '900',
     color: COLORS.textPrimary,
   },
   subtitle: {
+    fontFamily: FONTS.regular,
     fontSize: 13,
     color: COLORS.textSecondary,
     marginTop: 2,
@@ -140,12 +141,12 @@ const styles = StyleSheet.create({
     ...SHADOW_SM,
   },
   segmentText: {
+    fontFamily: FONTS.semiBold,
     fontSize: 12,
-    fontWeight: '600',
     color: COLORS.textSecondary,
   },
   segmentTextActive: {
     color: COLORS.primary,
-    fontWeight: '800',
+    fontFamily: FONTS.extraBold,
   },
 });

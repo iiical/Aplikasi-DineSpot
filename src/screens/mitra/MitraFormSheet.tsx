@@ -11,6 +11,7 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
+import { FONTS } from '../../theme/tokens';
 
 interface FormSheetProps {
   visible: boolean;
@@ -139,8 +140,8 @@ const styles = StyleSheet.create({
   },
   title: {
     flex: 1,
+    fontFamily: FONTS.bold,
     fontSize: 18,
-    fontWeight: '700',
     color: '#1C1917',
   },
   closeBtn: {
@@ -148,16 +149,16 @@ const styles = StyleSheet.create({
     paddingVertical: 6,
   },
   closeText: {
+    fontFamily: FONTS.semiBold,
     fontSize: 14,
-    fontWeight: '600',
     color: '#9A3412',
   },
   field: {
     marginBottom: 14,
   },
   label: {
+    fontFamily: FONTS.semiBold,
     fontSize: 13,
-    fontWeight: '600',
     color: '#44403C',
     marginBottom: 6,
   },
@@ -167,11 +168,13 @@ const styles = StyleSheet.create({
     borderRadius: 10,
     paddingHorizontal: 12,
     paddingVertical: 10,
+    fontFamily: FONTS.regular,
     fontSize: 14,
     color: '#1C1917',
     backgroundColor: '#FFFFFF',
   },
   hint: {
+    fontFamily: FONTS.regular,
     fontSize: 12,
     color: '#78716C',
     marginTop: 4,
@@ -195,8 +198,8 @@ const styles = StyleSheet.create({
     borderColor: '#9A3412',
   },
   chipText: {
+    fontFamily: FONTS.semiBold,
     fontSize: 13,
-    fontWeight: '600',
     color: '#44403C',
   },
   chipTextActive: {

@@ -7,7 +7,7 @@ import {
   View,
 } from 'react-native';
 import { StatusReservasi } from '../data/models';
-import { COLORS } from '../theme/tokens';
+import { COLORS, FONTS } from '../theme/tokens';
 import { getStatusReservasiMeta } from '../utils/formatters';
 import { SearchIcon } from './Icons';
 
@@ -153,9 +153,9 @@ const styles = StyleSheet.create({
   },
   loadingText: {
     marginTop: 10,
+    fontFamily: FONTS.medium,
     fontSize: 13,
     color: COLORS.textSecondary,
-    fontWeight: '500',
   },
   emptyIconBox: {
     width: 48,
@@ -169,12 +169,13 @@ const styles = StyleSheet.create({
     marginBottom: 14,
   },
   emptyTitle: {
+    fontFamily: FONTS.extraBold,
     fontSize: 16,
-    fontWeight: '800',
     color: COLORS.textPrimary,
     textAlign: 'center',
   },
   emptyDescription: {
+    fontFamily: FONTS.regular,
     fontSize: 13,
     color: COLORS.textSecondary,
     textAlign: 'center',
@@ -190,8 +191,8 @@ const styles = StyleSheet.create({
   },
   actionButtonText: {
     color: '#FFFFFF',
+    fontFamily: FONTS.bold,
     fontSize: 13,
-    fontWeight: '700',
   },
   banner: {
     borderWidth: 1,
@@ -201,9 +202,9 @@ const styles = StyleSheet.create({
     marginBottom: 12,
   },
   bannerText: {
+    fontFamily: FONTS.semiBold,
     fontSize: 13,
     lineHeight: 18,
-    fontWeight: '600',
   },
   bannerActionBtn: {
     alignSelf: 'flex-start',
@@ -215,8 +216,8 @@ const styles = StyleSheet.create({
     backgroundColor: '#FFFFFF',
   },
   bannerActionText: {
+    fontFamily: FONTS.bold,
     fontSize: 12,
-    fontWeight: '700',
   },
   badge: {
     borderWidth: 1,
@@ -226,7 +227,7 @@ const styles = StyleSheet.create({
     alignSelf: 'flex-start',
   },
   badgeText: {
+    fontFamily: FONTS.bold,
     fontSize: 11,
-    fontWeight: '700',
   },
 });

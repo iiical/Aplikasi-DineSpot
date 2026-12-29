@@ -10,7 +10,7 @@ import {
 import { useDineSpot } from '../context/DineSpotContext';
 import { PeranAkun } from '../data/models';
 import { DEMO_DEFAULT_PASSWORD } from '../data/seedData';
-import { COLORS, SHADOW_SM } from '../theme/tokens';
+import { COLORS, FONTS, SHADOW_SM } from '../theme/tokens';
 import { extractErrorMessage } from '../utils/formatters';
 import { FeedbackBanner } from './StateViews';
 
@@ -464,12 +464,13 @@ const styles = StyleSheet.create({
     marginBottom: 16,
   },
   heroTitle: {
+    fontFamily: FONTS.extraBold,
     fontSize: 21,
-    fontWeight: '900',
     color: COLORS.textPrimary,
     letterSpacing: -0.3,
   },
   heroSub: {
+    fontFamily: FONTS.regular,
     fontSize: 13,
     color: COLORS.textSecondary,
     marginTop: 4,
@@ -493,8 +494,8 @@ const styles = StyleSheet.create({
     ...SHADOW_SM,
   },
   segText: {
+    fontFamily: FONTS.bold,
     fontSize: 13,
-    fontWeight: '700',
     color: COLORS.textSecondary,
   },
   segTextActive: {
@@ -518,21 +519,22 @@ const styles = StyleSheet.create({
     borderColor: COLORS.primary,
   },
   roleTitle: {
+    fontFamily: FONTS.extraBold,
     fontSize: 13,
-    fontWeight: '800',
     color: COLORS.textPrimary,
   },
   roleTitleActive: {
     color: COLORS.primary,
   },
   roleDesc: {
+    fontFamily: FONTS.regular,
     fontSize: 11,
     color: COLORS.textSecondary,
     marginTop: 2,
   },
   sectionHeader: {
+    fontFamily: FONTS.extraBold,
     fontSize: 13,
-    fontWeight: '800',
     color: COLORS.primary,
     marginTop: 14,
     marginBottom: 2,
@@ -562,8 +564,8 @@ const styles = StyleSheet.create({
     borderColor: COLORS.primary,
   },
   miniChipText: {
+    fontFamily: FONTS.bold,
     fontSize: 11,
-    fontWeight: '700',
     color: COLORS.textSecondary,
   },
   miniChipTextActive: {
@@ -577,8 +579,8 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   fieldLabel: {
+    fontFamily: FONTS.bold,
     fontSize: 12,
-    fontWeight: '700',
     color: COLORS.textPrimary,
     marginBottom: 6,
     marginTop: 10,
@@ -590,6 +592,7 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     paddingHorizontal: 14,
     paddingVertical: 11,
+    fontFamily: FONTS.regular,
     fontSize: 14,
     color: COLORS.textPrimary,
   },
@@ -605,6 +608,7 @@ const styles = StyleSheet.create({
     flex: 1,
     paddingHorizontal: 14,
     paddingVertical: 11,
+    fontFamily: FONTS.regular,
     fontSize: 14,
     color: COLORS.textPrimary,
   },
@@ -613,8 +617,8 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
   },
   eyeText: {
+    fontFamily: FONTS.bold,
     fontSize: 12,
-    fontWeight: '700',
     color: COLORS.primary,
   },
   primaryBtn: {
@@ -629,8 +633,8 @@ const styles = StyleSheet.create({
   },
   primaryBtnText: {
     color: '#FFFFFF',
+    fontFamily: FONTS.extraBold,
     fontSize: 15,
-    fontWeight: '800',
   },
   dividerRow: {
     flexDirection: 'row',
@@ -644,8 +648,8 @@ const styles = StyleSheet.create({
     backgroundColor: COLORS.borderLight,
   },
   dividerLabel: {
+    fontFamily: FONTS.semiBold,
     fontSize: 11,
-    fontWeight: '600',
     color: COLORS.textMuted,
   },
   demoToggleBtn: {
@@ -657,8 +661,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   demoToggleText: {
+    fontFamily: FONTS.bold,
     fontSize: 12,
-    fontWeight: '700',
     color: COLORS.textSecondary,
   },
   demoList: {
@@ -690,25 +694,26 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   demoAvatarText: {
+    fontFamily: FONTS.extraBold,
     fontSize: 12,
-    fontWeight: '800',
     color: COLORS.primary,
   },
   demoInfo: {
     flex: 1,
   },
   demoName: {
+    fontFamily: FONTS.bold,
     fontSize: 13,
-    fontWeight: '700',
     color: COLORS.textPrimary,
   },
   demoRole: {
+    fontFamily: FONTS.regular,
     fontSize: 11,
     color: COLORS.textSecondary,
   },
   demoChevron: {
+    fontFamily: FONTS.bold,
     fontSize: 12,
-    fontWeight: '700',
     color: COLORS.primary,
   },
 });

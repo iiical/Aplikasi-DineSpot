@@ -1,7 +1,8 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Animated,
   Easing,
+  LayoutChangeEvent,
   StyleSheet,
   Text,
   TouchableOpacity,
@@ -16,7 +17,7 @@ import {
 } from '../../components/Icons';
 import { SplashScreen } from '../../components/SplashScreen';
 import { useDineSpot } from '../../context/DineSpotContext';
-import { COLORS } from '../../theme/tokens';
+import { COLORS, FONTS, FONT_DISPLAY, SHADOW_DOCK } from '../../theme/tokens';
 import { MitraNavigator } from '../mitra/MitraNavigator';
 import { AkunScreen } from './AkunScreen';
 import { DetailReservasiScreen } from './DetailReservasiScreen';
@@ -38,7 +39,14 @@ type PelangganRoute =
       fromSubmission?: boolean;
     };
 
+type RootTabName = 'jelajah' | 'riwayat' | 'akun';
 type TransitionKind = 'push' | 'pop' | 'tab';
+
+const ROOT_TABS: readonly { name: RootTabName; label: string; testID: string }[] = [
+  { name: 'jelajah', label: 'Jelajah', testID: 'tab-jelajah' },
+  { name: 'riwayat', label: 'Riwayat', testID: 'tab-riwayat' },
+  { name: 'akun', label: 'Akun', testID: 'tab-akun' },
+];
 
 interface PelangganNavigatorProps {
   initialSplashMs?: number;
@@ -56,11 +64,14 @@ export function PelangganNavigator({
   const [isInitializing, setIsInitializing] = useState(initialSplashMs > 0);
   const [stack, setStack] = useState<PelangganRoute[]>([{ name: 'jelajah' }]);
   const [loginModalVisible, setLoginModalVisible] = useState(false);
+  const [dockWidth, setDockWidth] = useState(0);
 
   const transitionKindRef = useRef<TransitionKind>('tab');
   const prevAkunIdRef = useRef<string | undefined>(sesi?.akunId);
   const fadeAnim = useRef(new Animated.Value(1)).current;
-  const slideAnim = useRef(new Animated.Value(0)).current;
+  const slideXAnim = useRef(new Animated.Value(0)).current;
+  const slideYAnim = useRef(new Animated.Value(0)).current;
+  const indicatorX = useRef(new Animated.Value(0)).current;
 
   useEffect(() => {
     const currentAkunId = sesi?.akunId;
@@ -75,6 +86,17 @@ export function PelangganNavigator({
 
   const currentRoute = stack[stack.length - 1];
   const routeKey = JSON.stringify(currentRoute);
+
+  const hasActiveBooking = useMemo(() => {
+    if (!sesi) {
+      return false;
+    }
+    return snapshot.tables.reservasi.some(
+      r =>
+        r.akunId === sesi.akunId &&
+        (r.status === 'DIKONFIRMASI' || r.status === 'MENUNGGU'),
+    );
+  }, [sesi, snapshot.tables.reservasi]);
 
   useEffect(() => {
     if (initialSplashMs <= 0) {
@@ -115,16 +137,19 @@ export function PelangganNavigator({
   useEffect(() => {
     if (isInitializing || disableAnimations) {
       fadeAnim.setValue(1);
-      slideAnim.setValue(0);
+      slideXAnim.setValue(0);
+      slideYAnim.setValue(0);
       return;
     }
 
     const kind = transitionKindRef.current;
-    const startX = kind === 'push' ? 24 : kind === 'pop' ? -18 : 0;
-    const duration = kind === 'tab' ? 160 : 220;
+    const startX = kind === 'push' ? 22 : kind === 'pop' ? -16 : 0;
+    const startY = kind === 'tab' ? 7 : 0;
+    const duration = kind === 'tab' ? 180 : 240;
 
-    fadeAnim.setValue(0.35);
-    slideAnim.setValue(startX);
+    fadeAnim.setValue(0.32);
+    slideXAnim.setValue(startX);
+    slideYAnim.setValue(startY);
 
     const anim = Animated.parallel([
       Animated.timing(fadeAnim, {
@@ -133,7 +158,13 @@ export function PelangganNavigator({
         easing: Easing.out(Easing.cubic),
         useNativeDriver: true,
       }),
-      Animated.timing(slideAnim, {
+      Animated.timing(slideXAnim, {
+        toValue: 0,
+        duration,
+        easing: Easing.out(Easing.cubic),
+        useNativeDriver: true,
+      }),
+      Animated.timing(slideYAnim, {
         toValue: 0,
         duration,
         easing: Easing.out(Easing.cubic),
@@ -145,7 +176,32 @@ export function PelangganNavigator({
     return () => {
       anim.stop();
     };
-  }, [routeKey, isInitializing, disableAnimations, fadeAnim, slideAnim]);
+  }, [routeKey, isInitializing, disableAnimations, fadeAnim, slideXAnim, slideYAnim]);
+
+  const activeTabIndex = ROOT_TABS.findIndex(t => t.name === currentRoute.name);
+  const dockPadding = 5;
+  const tabItemWidth =
+    dockWidth > 0 ? Math.max(0, dockWidth - dockPadding * 2) / ROOT_TABS.length : 0;
+
+  useEffect(() => {
+    if (activeTabIndex < 0 || tabItemWidth <= 0) {
+      return;
+    }
+    if (disableAnimations) {
+      indicatorX.setValue(activeTabIndex * tabItemWidth);
+      return;
+    }
+    const anim = Animated.spring(indicatorX, {
+      toValue: activeTabIndex * tabItemWidth,
+      speed: 24,
+      bounciness: 5,
+      useNativeDriver: true,
+    });
+    anim.start();
+    return () => {
+      anim.stop();
+    };
+  }, [activeTabIndex, tabItemWidth, disableAnimations, indicatorX]);
 
   const pushRoute = (next: PelangganRoute) => {
     transitionKindRef.current = 'push';
@@ -162,12 +218,16 @@ export function PelangganNavigator({
     setStack(prev => (prev.length > 1 ? prev.slice(0, -1) : prev));
   };
 
-  const switchRootTab = (tabName: 'jelajah' | 'riwayat' | 'akun') => {
+  const switchRootTab = (tabName: RootTabName) => {
     if (stack.length === 1 && currentRoute.name === tabName) {
       return;
     }
     transitionKindRef.current = 'tab';
     setStack([{ name: tabName }]);
+  };
+
+  const handleDockLayout = (e: LayoutChangeEvent) => {
+    setDockWidth(e.nativeEvent.layout.width);
   };
 
   if (isInitializing) {
@@ -208,6 +268,9 @@ export function PelangganNavigator({
           <JelajahScreen
             onSelectRestoran={restoranId =>
               pushRoute({ name: 'detailRestoran', restoranId })
+            }
+            onOpenReservasi={reservasiId =>
+              pushRoute({ name: 'detailReservasi', reservasiId })
             }
           />
         );
@@ -262,11 +325,27 @@ export function PelangganNavigator({
         );
       case 'akun':
         return (
-          <AkunScreen
-            onAccountSwitched={() => switchRootTab('jelajah')}
-          />
+          <AkunScreen onAccountSwitched={() => switchRootTab('jelajah')} />
         );
     }
+  };
+
+  const renderTabIcon = (name: RootTabName, active: boolean) => {
+    const color = active ? '#FAF6F0' : COLORS.textSecondary;
+    if (name === 'jelajah') {
+      return <CompassTabIcon color={color} />;
+    }
+    if (name === 'riwayat') {
+      return (
+        <View>
+          <ReceiptTabIcon color={color} />
+          {hasActiveBooking && !active ? (
+            <View style={styles.tabBadgeDot} />
+          ) : null}
+        </View>
+      );
+    }
+    return <UserTabIcon color={color} />;
   };
 
   return (
@@ -275,25 +354,27 @@ export function PelangganNavigator({
         styles.root,
         {
           paddingTop: insets.top,
-          paddingBottom: insets.bottom,
         },
       ]}>
       {isRootTab ? (
         <View style={styles.appHeader}>
           <View style={styles.brandRow}>
             <Text style={styles.brand}>DineSpot</Text>
-            <View style={styles.cityTag}>
-              <Text style={styles.cityTagText}>Solo</Text>
-            </View>
+            <View style={styles.brandDivider} />
+            <Text style={styles.cityText}>SOLO</Text>
           </View>
 
           <TouchableOpacity
             testID="header-account-btn"
-            style={sesi ? styles.avatarBtn : styles.loginPill}
+            style={sesi ? styles.avatarRingBtn : styles.loginPill}
             onPress={() => switchRootTab('akun')}>
-            <Text style={sesi ? styles.avatarBtnText : styles.loginPillText}>
-              {sesi ? initials : 'Masuk'}
-            </Text>
+            {sesi ? (
+              <View style={styles.avatarInner}>
+                <Text style={styles.avatarBtnText}>{initials}</Text>
+              </View>
+            ) : (
+              <Text style={styles.loginPillText}>Masuk</Text>
+            )}
           </TouchableOpacity>
         </View>
       ) : null}
@@ -303,75 +384,59 @@ export function PelangganNavigator({
           styles.contentArea,
           {
             opacity: fadeAnim,
-            transform: [{ translateX: slideAnim }],
+            transform: [
+              { translateX: slideXAnim },
+              { translateY: slideYAnim },
+            ],
           },
         ]}>
         {renderScreen()}
       </Animated.View>
 
       {isRootTab ? (
-        <View style={styles.bottomTabs}>
-          <TouchableOpacity
-            testID="tab-jelajah"
-            style={styles.tabItem}
-            onPress={() => switchRootTab('jelajah')}>
-            <CompassTabIcon
-              color={
-                currentRoute.name === 'jelajah'
-                  ? COLORS.primary
-                  : COLORS.textSecondary
-              }
-            />
-            <Text
-              style={[
-                styles.tabLabel,
-                currentRoute.name === 'jelajah' && styles.tabLabelActive,
-              ]}>
-              Jelajah
-            </Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            testID="tab-riwayat"
-            style={styles.tabItem}
-            onPress={() => switchRootTab('riwayat')}>
-            <ReceiptTabIcon
-              color={
-                currentRoute.name === 'riwayat'
-                  ? COLORS.primary
-                  : COLORS.textSecondary
-              }
-            />
-            <Text
-              style={[
-                styles.tabLabel,
-                currentRoute.name === 'riwayat' && styles.tabLabelActive,
-              ]}>
-              Riwayat
-            </Text>
-          </TouchableOpacity>
-
-          <TouchableOpacity
-            testID="tab-akun"
-            style={styles.tabItem}
-            onPress={() => switchRootTab('akun')}>
-            <UserTabIcon
-              color={
-                currentRoute.name === 'akun'
-                  ? COLORS.primary
-                  : COLORS.textSecondary
-              }
-            />
-            <Text
-              style={[
-                styles.tabLabel,
-                currentRoute.name === 'akun' && styles.tabLabelActive,
-              ]}>
-              Akun
-            </Text>
-          </TouchableOpacity>
+        <View
+          pointerEvents="box-none"
+          style={[
+            styles.dockAnchor,
+            { paddingBottom: Math.max(12, insets.bottom + 8) },
+          ]}>
+          <View style={styles.floatingDock} onLayout={handleDockLayout}>
+            {tabItemWidth > 0 ? (
+              <Animated.View
+                style={[
+                  styles.activePill,
+                  {
+                    width: tabItemWidth,
+                    transform: [{ translateX: indicatorX }],
+                  },
+                ]}
+              />
+            ) : null}
+            {ROOT_TABS.map(tab => {
+              const active = currentRoute.name === tab.name;
+              return (
+                <TouchableOpacity
+                  key={tab.name}
+                  testID={tab.testID}
+                  activeOpacity={0.85}
+                  style={styles.tabItem}
+                  onPress={() => switchRootTab(tab.name)}>
+                  {renderTabIcon(tab.name, active)}
+                  <Text
+                    style={[
+                      styles.tabLabel,
+                      active && styles.tabLabelActive,
+                    ]}>
+                    {tab.label}
+                  </Text>
+                </TouchableOpacity>
+              );
+            })}
+          </View>
         </View>
-      ) : null}
+      ) : (
+        <View style={{ height: insets.bottom, backgroundColor: COLORS.surface }} />
+      )}
 
       <AccountModal
         visible={loginModalVisible}
@@ -384,95 +449,133 @@ export function PelangganNavigator({
 const styles = StyleSheet.create({
   splashWrapper: {
     flex: 1,
-    backgroundColor: COLORS.primaryDark,
+    backgroundColor: COLORS.inkDeep,
   },
   root: {
     flex: 1,
-    backgroundColor: COLORS.surface,
+    backgroundColor: COLORS.bgCanvas,
   },
   appHeader: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingHorizontal: 16,
-    paddingVertical: 11,
-    backgroundColor: COLORS.surface,
+    paddingHorizontal: 18,
+    paddingTop: 10,
+    paddingBottom: 9,
+    backgroundColor: COLORS.bgCanvas,
     borderBottomWidth: 1,
     borderBottomColor: COLORS.borderLight,
   },
   brandRow: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
+    gap: 9,
   },
   brand: {
-    fontSize: 20,
-    fontWeight: '900',
+    fontSize: 21,
+    fontFamily: FONT_DISPLAY,
+    color: COLORS.inkDeep,
+    letterSpacing: 0.1,
+  },
+  brandDivider: {
+    width: 1,
+    height: 14,
+    backgroundColor: COLORS.border,
+  },
+  cityText: {
+    fontFamily: FONTS.extraBold,
+    fontSize: 10,
     color: COLORS.primary,
-    letterSpacing: 0.2,
+    letterSpacing: 1.6,
   },
-  cityTag: {
-    backgroundColor: COLORS.surfaceMuted,
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: 999,
+  avatarRingBtn: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    borderWidth: 1,
+    borderColor: COLORS.brassBorder,
+    padding: 2,
   },
-  cityTagText: {
-    fontSize: 11,
-    fontWeight: '700',
-    color: COLORS.textSecondary,
-  },
-  avatarBtn: {
-    width: 34,
-    height: 34,
-    borderRadius: 17,
-    backgroundColor: COLORS.primaryDark,
+  avatarInner: {
+    flex: 1,
+    borderRadius: 15,
+    backgroundColor: COLORS.inkDeep,
     alignItems: 'center',
     justifyContent: 'center',
   },
   avatarBtnText: {
-    fontSize: 12,
-    fontWeight: '800',
-    color: '#FFEDD5',
+    fontSize: 11,
+    fontFamily: FONT_DISPLAY,
+    color: '#FAF6F0',
   },
   loginPill: {
-    backgroundColor: COLORS.primaryLight,
+    backgroundColor: COLORS.inkDeep,
     borderRadius: 999,
-    paddingHorizontal: 14,
+    paddingHorizontal: 15,
     paddingVertical: 7,
   },
   loginPillText: {
+    fontFamily: FONTS.bold,
     fontSize: 12,
-    fontWeight: '700',
-    color: COLORS.primary,
+    color: '#FAF6F0',
+    letterSpacing: 0.2,
   },
   contentArea: {
     flex: 1,
     backgroundColor: COLORS.bgCanvas,
   },
-  bottomTabs: {
+  dockAnchor: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    bottom: 0,
+    paddingHorizontal: 18,
+  },
+  floatingDock: {
     flexDirection: 'row',
-    backgroundColor: COLORS.surface,
-    borderTopWidth: 1,
-    borderTopColor: COLORS.borderLight,
-    paddingHorizontal: 8,
-    paddingTop: 8,
-    paddingBottom: 6,
+    backgroundColor: 'rgba(255, 253, 250, 0.96)',
+    borderRadius: 24,
+    borderWidth: 1,
+    borderColor: COLORS.border,
+    padding: 5,
+    position: 'relative',
+    ...SHADOW_DOCK,
+  },
+  activePill: {
+    position: 'absolute',
+    top: 5,
+    bottom: 5,
+    left: 5,
+    borderRadius: 19,
+    backgroundColor: COLORS.inkDeep,
   },
   tabItem: {
     flex: 1,
+    flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
-    gap: 4,
-    paddingVertical: 4,
+    gap: 7,
+    paddingVertical: 11,
+    zIndex: 1,
+  },
+  tabBadgeDot: {
+    position: 'absolute',
+    top: -1,
+    right: -3,
+    width: 7,
+    height: 7,
+    borderRadius: 4,
+    backgroundColor: COLORS.primary,
+    borderWidth: 1.5,
+    borderColor: COLORS.surface,
   },
   tabLabel: {
-    fontSize: 11,
-    fontWeight: '600',
+    fontFamily: FONTS.bold,
+    fontSize: 12,
     color: COLORS.textSecondary,
   },
   tabLabelActive: {
-    color: COLORS.primary,
-    fontWeight: '800',
+    color: '#FAF6F0',
+    fontFamily: FONTS.extraBold,
   },
 });

@@ -1,31 +1,76 @@
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
 import {
   ActivityIndicator,
+  Animated,
+  Easing,
   StyleSheet,
   Text,
   View,
 } from 'react-native';
-import { COLORS } from '../theme/tokens';
+import { COLORS, FONTS, FONT_DISPLAY } from '../theme/tokens';
 
 interface SplashScreenProps {
   message?: string;
 }
 
 export function SplashScreen({
-  message = 'Memuat data restoran...',
+  message = 'Menyiapkan meja pilihan...',
 }: SplashScreenProps): React.JSX.Element {
+  const fade = useRef(new Animated.Value(0)).current;
+  const scale = useRef(new Animated.Value(0.94)).current;
+  const lineScale = useRef(new Animated.Value(0)).current;
+
+  useEffect(() => {
+    const anim = Animated.parallel([
+      Animated.timing(fade, {
+        toValue: 1,
+        duration: 420,
+        easing: Easing.out(Easing.cubic),
+        useNativeDriver: true,
+      }),
+      Animated.spring(scale, {
+        toValue: 1,
+        speed: 14,
+        bounciness: 5,
+        useNativeDriver: true,
+      }),
+      Animated.timing(lineScale, {
+        toValue: 1,
+        duration: 560,
+        delay: 140,
+        easing: Easing.out(Easing.cubic),
+        useNativeDriver: true,
+      }),
+    ]);
+    anim.start();
+    return () => {
+      anim.stop();
+    };
+  }, [fade, scale, lineScale]);
+
   return (
     <View style={styles.container} testID="app-splash-loading">
-      <View style={styles.brandGroup}>
-        <View style={styles.logoTile}>
-          <Text style={styles.logoText}>DS</Text>
+      <View style={styles.topRule} />
+
+      <Animated.View
+        style={[
+          styles.brandGroup,
+          { opacity: fade, transform: [{ scale }] },
+        ]}>
+        <View style={styles.monogramFrame}>
+          <View style={styles.monogramInner}>
+            <Text style={styles.logoText}>D</Text>
+          </View>
         </View>
         <Text style={styles.title}>DineSpot</Text>
-        <Text style={styles.subtitle}>RESERVASI KULINER · SURAKARTA</Text>
-      </View>
+        <Animated.View
+          style={[styles.brassLine, { transform: [{ scaleX: lineScale }] }]}
+        />
+        <Text style={styles.subtitle}>PANDUAN &amp; RESERVASI · SURAKARTA</Text>
+      </Animated.View>
 
       <View style={styles.loaderArea}>
-        <ActivityIndicator size="small" color="#FED7AA" />
+        <ActivityIndicator size="small" color={COLORS.brassBorder} />
         <Text style={styles.loadingText}>{message}</Text>
       </View>
     </View>
@@ -35,58 +80,75 @@ export function SplashScreen({
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: COLORS.primaryDark,
+    backgroundColor: COLORS.inkDeep,
     alignItems: 'center',
     justifyContent: 'space-between',
-    paddingVertical: 72,
-    paddingHorizontal: 24,
+    paddingVertical: 64,
+    paddingHorizontal: 32,
+  },
+  topRule: {
+    width: 28,
+    height: 2,
+    backgroundColor: COLORS.brass,
+    opacity: 0.7,
+    borderRadius: 1,
   },
   brandGroup: {
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  logoTile: {
-    width: 76,
-    height: 76,
-    borderRadius: 22,
-    backgroundColor: '#FAF8F5',
+  monogramFrame: {
+    width: 72,
+    height: 72,
+    borderRadius: 36,
+    borderWidth: 1,
+    borderColor: 'rgba(184, 132, 59, 0.55)',
+    padding: 5,
+    marginBottom: 22,
+  },
+  monogramInner: {
+    flex: 1,
+    borderRadius: 32,
+    borderWidth: 1,
+    borderColor: 'rgba(249, 236, 231, 0.16)',
+    backgroundColor: COLORS.primaryDark,
     alignItems: 'center',
     justifyContent: 'center',
-    marginBottom: 18,
-    elevation: 6,
-    shadowColor: '#000000',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.2,
-    shadowRadius: 10,
   },
   logoText: {
-    fontSize: 28,
-    fontWeight: '900',
-    color: COLORS.primary,
-    letterSpacing: 1,
+    fontSize: 30,
+    fontFamily: FONT_DISPLAY,
+    color: '#F7EFE3',
+    marginTop: -1,
   },
   title: {
-    fontSize: 30,
-    fontWeight: '900',
-    color: '#FFFFFF',
-    letterSpacing: 0.4,
+    fontSize: 34,
+    fontFamily: FONT_DISPLAY,
+    color: '#FAF6F0',
+    letterSpacing: 0.6,
+  },
+  brassLine: {
+    width: 64,
+    height: 1.5,
+    backgroundColor: COLORS.brass,
+    marginTop: 14,
+    marginBottom: 12,
   },
   subtitle: {
-    fontSize: 11,
-    fontWeight: '700',
-    color: '#FED7AA',
-    letterSpacing: 1.6,
-    marginTop: 6,
+    fontFamily: FONTS.bold,
+    fontSize: 10,
+    color: '#DFC7A0',
+    letterSpacing: 2.1,
   },
   loaderArea: {
     alignItems: 'center',
     gap: 10,
   },
   loadingText: {
+    fontFamily: FONTS.medium,
     fontSize: 12,
-    fontWeight: '600',
-    color: '#FFEDD5',
-    opacity: 0.9,
+    color: 'rgba(247, 239, 227, 0.72)',
+    letterSpacing: 0.3,
   },
 });

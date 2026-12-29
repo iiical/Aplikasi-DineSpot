@@ -10,7 +10,7 @@ import {
 import { EmptyState, FeedbackBanner } from '../../components/StateViews';
 import { useDineSpot } from '../../context/DineSpotContext';
 import { ItemMenu } from '../../data/models';
-import { COLORS, SHADOW_SM } from '../../theme/tokens';
+import { COLORS, FONTS, SHADOW_SM } from '../../theme/tokens';
 import { extractErrorMessage, formatRupiah } from '../../utils/formatters';
 import { resolveMenuImage, resolveRestoranImage } from '../../utils/mediaAssets';
 import { ChipGroup, Field, FormSheet } from './MitraFormSheet';
@@ -427,11 +427,12 @@ const styles = StyleSheet.create({
     gap: 10,
   },
   coverTitle: {
+    fontFamily: FONTS.extraBold,
     fontSize: 14,
-    fontWeight: '800',
     color: COLORS.textPrimary,
   },
   coverSub: {
+    fontFamily: FONTS.regular,
     fontSize: 12,
     color: COLORS.textSecondary,
     marginTop: 2,
@@ -445,8 +446,8 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
   },
   outlineBtnText: {
+    fontFamily: FONTS.bold,
     fontSize: 12,
-    fontWeight: '700',
     color: COLORS.primary,
   },
   summaryRow: {
@@ -456,8 +457,8 @@ const styles = StyleSheet.create({
     marginBottom: 12,
   },
   summaryText: {
+    fontFamily: FONTS.bold,
     fontSize: 13,
-    fontWeight: '700',
     color: COLORS.textSecondary,
   },
   addBtn: {
@@ -467,8 +468,8 @@ const styles = StyleSheet.create({
     paddingVertical: 9,
   },
   addBtnText: {
+    fontFamily: FONTS.extraBold,
     fontSize: 12,
-    fontWeight: '800',
     color: '#FFFFFF',
   },
   card: {
@@ -501,22 +502,23 @@ const styles = StyleSheet.create({
   },
   menuName: {
     flex: 1,
+    fontFamily: FONTS.extraBold,
     fontSize: 14,
-    fontWeight: '800',
     color: COLORS.textPrimary,
   },
   menuPrice: {
+    fontFamily: FONTS.extraBold,
     fontSize: 13,
-    fontWeight: '800',
     color: COLORS.primary,
   },
   menuMeta: {
+    fontFamily: FONTS.semiBold,
     fontSize: 11,
-    fontWeight: '600',
     color: COLORS.textMuted,
     marginTop: 2,
   },
   menuDesc: {
+    fontFamily: FONTS.regular,
     fontSize: 12,
     color: COLORS.textSecondary,
     marginTop: 4,
@@ -540,8 +542,8 @@ const styles = StyleSheet.create({
     borderColor: COLORS.border,
   },
   actionBtnText: {
+    fontFamily: FONTS.bold,
     fontSize: 12,
-    fontWeight: '700',
     color: COLORS.textPrimary,
   },
   warnBtn: {
@@ -559,8 +561,8 @@ const styles = StyleSheet.create({
     color: COLORS.successText,
   },
   chipLabel: {
+    fontFamily: FONTS.bold,
     fontSize: 12,
-    fontWeight: '700',
     color: COLORS.textPrimary,
     marginBottom: 8,
   },
@@ -576,7 +578,7 @@ const styles = StyleSheet.create({
   },
   submitBtnText: {
     color: '#FFFFFF',
+    fontFamily: FONTS.extraBold,
     fontSize: 14,
-    fontWeight: '800',
   },
 });
